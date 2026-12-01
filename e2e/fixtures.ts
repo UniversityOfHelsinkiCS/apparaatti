@@ -1,4 +1,4 @@
-import { type APIRequestContext, expect, test as base } from '@playwright/test'
+import { type APIRequestContext, type BrowserContext, expect, type Page, test as base } from '@playwright/test'
 
 // The e2e stack has one shared database, and answering the welcome modal writes
 // `educationLanguage` for the request's user. Each Playwright worker therefore
@@ -11,6 +11,8 @@ type WorkerFixtures = {
 type TestFixtures = {
   adminRequest: APIRequestContext
   userRequest: APIRequestContext
+  requestAs: (role: string) => Promise<APIRequestContext>
+  pageAs: (role: string) => Promise<Page>
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
@@ -53,6 +55,42 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     })
     await use(requestContext)
     await requestContext.dispose()
+  },
+
+  requestAs: async ({ playwright, baseURL, e2eUserId }, use) => {
+    const opened: APIRequestContext[] = []
+
+    const make = async (role: string) => {
+      const headers = { 'x-e2e-user': e2eUserId, 'x-e2e-role': role }
+      const requestContext = await playwright.request.newContext({ baseURL, extraHTTPHeaders: headers })
+      opened.push(requestContext)
+
+      return requestContext
+    }
+
+    await use(make)
+
+    for (const requestContext of opened) {
+      await requestContext.dispose()
+    }
+  },
+
+  pageAs: async ({ browser, e2eUserId }, use) => {
+    const opened: BrowserContext[] = []
+
+    const make = async (role: string) => {
+      const headers = { 'x-e2e-user': e2eUserId, 'x-e2e-role': role }
+      const context = await browser.newContext({ extraHTTPHeaders: headers })
+      opened.push(context)
+
+      return context.newPage()
+    }
+
+    await use(make)
+
+    for (const context of opened) {
+      await context.close()
+    }
   },
 })
 
