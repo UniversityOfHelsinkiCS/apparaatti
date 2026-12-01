@@ -58,7 +58,8 @@ const useApi = <T = unknown,>(
   queryKey: string,
   endPoint: string,
   method: string,
-  jsonBody?: Record<string, unknown>
+  jsonBody?: Record<string, unknown>,
+  enabled: boolean = true
 ) => {
   const { data, isLoading, refetch } = useQuery<T>({
     queryKey: [queryKey],
@@ -67,6 +68,7 @@ const useApi = <T = unknown,>(
       const res = await fetch(endPoint, settings)
       return res.json() as Promise<T>
     },
+    enabled,
   })
 
   return { data, isLoading, refetch }

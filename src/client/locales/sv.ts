@@ -155,6 +155,16 @@ export default {
       expiredDescription:
         'Inloggningen avbröts eftersom sessionen hann gå ut. Det här händer också om du återvände till en gammal inloggningsadress från webbläsarens historik. Börja om inloggningen.',
       failedDescription: 'Inloggningen lyckades inte. Försök igen.',
+      incompleteDescription:
+        'Inloggningen lyckades inte eftersom det saknas uppgifter i ditt användarkonto vid Helsingfors universitet som tjänsten behöver.',
+      missingDataTitle: 'Följande uppgifter saknas:',
+      contactHelpdesk: 'Kontakta Helsingfors universitets IT-Helpdesk för att få uppgifterna korrigerade.',
+      missingClaim: {
+        sisuid: 'Sisu-personidentifierare',
+        uid: 'Användarnamn',
+        firstName: 'Förnamn',
+        lastName: 'Efternamn',
+      },
       tryAgain: 'Logga in igen',
     },
     filterSettings: {

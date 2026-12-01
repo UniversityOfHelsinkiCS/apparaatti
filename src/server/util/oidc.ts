@@ -1,8 +1,12 @@
+import * as Sentry from '@sentry/node'
 import * as openidClient from 'openid-client'
 import passport from 'passport'
 
+import type { MissingClaim } from '../../common/types.ts'
 import User from '../db/models/user.ts'
 import { OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_ISSUER, OIDC_REDIRECT_URI } from './config.ts'
+import logger from './logger.ts'
+import { loginClaims } from './loginClaims.ts'
 
 const params = {
   scope: 'openid profile email',
@@ -41,26 +45,46 @@ const getClient = async () => {
   return client
 }
 
+const reportIncompleteLogin = (missing: MissingClaim[], userinfo: openidClient.UserinfoResponse) => {
+  logger.warn('OIDC login rejected: incomplete user data', { missing })
+
+  Sentry.captureMessage('OIDC login rejected: incomplete user data', {
+    level: 'warning',
+    extra: {
+      missing,
+      uid: typeof userinfo.uid === 'string' ? userinfo.uid : null,
+      hyPersonSisuId: typeof userinfo.hyPersonSisuId === 'string' ? userinfo.hyPersonSisuId : null,
+    },
+  })
+}
+
 const verifyLogin = async (
   _tokenSet: openidClient.TokenSet,
   userinfo: openidClient.UserinfoResponse,
-  done: (err: any, user?: unknown) => void
+  done: (err: any, user?: unknown, info?: unknown) => void
 ) => {
-  const user: User = {
-    id: userinfo.hyPersonSisuId as string,
-    username: userinfo.uid as string,
-    hyGroupCn: userinfo.hyGroupCn as string[],
-    email: (userinfo.email as string) ?? null,
-    language: 'fi',
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  } as User
+  try {
+    const { user, missing } = loginClaims(userinfo)
 
-  const [_] = await User.upsert({
-    ...user,
-  })
+    if (!user) {
+      reportIncompleteLogin(missing, userinfo)
+      done(null, false, { missing })
+      return
+    }
 
-  done(null, { ...user, newUser: user })
+    if (missing.length > 0) {
+      logger.warn('OIDC login with incomplete user data', { missing, username: user.username })
+    }
+
+    const now = new Date()
+    await User.upsert({ ...user, createdAt: now, updatedAt: now })
+
+    const sessionUser = { ...user, createdAt: now, updatedAt: now }
+
+    done(null, { ...sessionUser, newUser: sessionUser })
+  } catch (error) {
+    done(error)
+  }
 }
 
 const setupAuthentication = async () => {

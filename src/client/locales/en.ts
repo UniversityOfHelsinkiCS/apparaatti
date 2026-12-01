@@ -154,6 +154,16 @@ export default {
       expiredDescription:
         'Signing in was interrupted because the session had expired. This also happens if you returned to an old sign-in address from your browser history. Please start again.',
       failedDescription: 'Signing in did not succeed. Please try again.',
+      incompleteDescription:
+        'Signing in did not work because your University of Helsinki account is missing information this service needs.',
+      missingDataTitle: 'Missing from your account data:',
+      contactHelpdesk: 'Please contact the University of Helsinki IT Helpdesk to have the information corrected.',
+      missingClaim: {
+        sisuid: 'Sisu person identifier',
+        uid: 'Username',
+        firstName: 'First name',
+        lastName: 'Last name',
+      },
       tryAgain: 'Sign in again',
     },
     filterSettings: {

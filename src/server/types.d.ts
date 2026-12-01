@@ -1,3 +1,5 @@
+import type { LoginFailureState } from '../common/types.ts'
+
 // Makes this file a module so that `declare global` below actually merges into Express.User.
 // Without it, TypeScript treats this as a global script and the augmentation is a no-op.
 export {}
@@ -15,5 +17,11 @@ declare global {
       studentNumber?: string | null
       email?: string | null
     }
+  }
+}
+
+declare module 'express-session' {
+  interface SessionData {
+    loginFailure?: LoginFailureState
   }
 }

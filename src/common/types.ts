@@ -185,6 +185,15 @@ export type User = {
   isSuperuser?: boolean
 }
 
+export type LoginFailureReason = 'expired' | 'failed' | 'incomplete'
+
+export type MissingClaim = 'sisuid' | 'uid' | 'firstName' | 'lastName'
+
+export type LoginFailureState = {
+  reason: LoginFailureReason
+  missing: MissingClaim[]
+}
+
 export type CurCuRelation = {
   cuId: string
   curId: string

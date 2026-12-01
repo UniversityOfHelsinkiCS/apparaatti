@@ -154,6 +154,16 @@ export default {
       expiredDescription:
         'Kirjautuminen keskeytyi, koska istunto ehti vanhentua. Tämä tapahtuu myös, jos palasit selaimen historiasta vanhaan kirjautumisosoitteeseen. Aloita kirjautuminen uudelleen.',
       failedDescription: 'Kirjautuminen ei onnistunut. Yritä uudelleen.',
+      incompleteDescription:
+        'Kirjautuminen ei onnistunut, koska Helsingin yliopiston käyttäjätunnuksestasi puuttuu tietoja, joita palvelu tarvitsee.',
+      missingDataTitle: 'Tiedoistasi puuttuu:',
+      contactHelpdesk: 'Ota yhteyttä Helsingin yliopiston IT-Helpdeskiin tietojen korjaamiseksi.',
+      missingClaim: {
+        sisuid: 'Sisu-henkilötunniste',
+        uid: 'Käyttäjätunnus',
+        firstName: 'Etunimi',
+        lastName: 'Sukunimi',
+      },
       tryAgain: 'Kirjaudu uudelleen',
     },
     filterSettings: {

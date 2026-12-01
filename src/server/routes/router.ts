@@ -1,10 +1,12 @@
-import type { Response } from 'express'
+import * as Sentry from '@sentry/node'
+import type { Request, Response } from 'express'
 import express from 'express'
 import passport from 'passport'
 
 import type {
   AnswerData,
   CourseData,
+  LoginFailureState,
   RecommendationMetadata,
   UpdaterRunKind,
   UserSettings as UserSettingsType,
@@ -39,6 +41,7 @@ import { allRecommendationCodeRows } from '../util/dbActions/recommendationCodes
 import { createUserFeedbackEntry } from '../util/dbActions/userFeedback.ts'
 import { getUserSettings, updateUserSettings } from '../util/dbActions/users.ts'
 import logger from '../util/logger.ts'
+import { missingClaimsFromInfo } from '../util/loginClaims.ts'
 import { codesForOrganisation, courseHasCustomCodeUrn } from '../util/organisationCourseRecommmendations.ts'
 import { getCourseData, getRealisationsWithCourseUnitCodes } from '../util/recommender.ts'
 import { getStudyData } from '../util/studydata.ts'
@@ -161,6 +164,31 @@ const MISSING_SESSION_STATE = 'did not find expected authorization request detai
 const isMissingSessionState = (error: unknown): boolean =>
   error instanceof Error && error.message.includes(MISSING_SESSION_STATE)
 
+const reportLoginError = (error: unknown, req: Request) => {
+  logger.error('Login failed unexpectedly', {
+    path: req.path,
+    message: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined,
+  })
+
+  Sentry.captureException(error)
+}
+
+const redirectWithFailure = (req: Request, res: Response, failure: LoginFailureState) => {
+  req.session.loginFailure = failure
+
+  req.session.save(saveError => {
+    if (saveError) {
+      logger.error('Could not store the login failure on the session', {
+        message: saveError instanceof Error ? saveError.message : String(saveError),
+      })
+      Sentry.captureException(saveError)
+    }
+
+    res.redirect('/')
+  })
+}
+
 router.get('/login', (req, res, next) => {
   if (inProduction && !req.secure) {
     logger.error('Session cookie cannot be set: secure cookies are on but the request is not secure', {
@@ -175,26 +203,30 @@ router.get('/login', (req, res, next) => {
 })
 
 router.get('/login/callback', (req, res, next) => {
-  const authenticate = passport.authenticate('oidc', (error: unknown, user: Express.User | false) => {
-    if (error && !isMissingSessionState(error)) {
-      next(error)
+  const authenticate = passport.authenticate('oidc', (error: unknown, user: Express.User | false, info: unknown) => {
+    if (error && isMissingSessionState(error)) {
+      logger.warn('OIDC callback arrived without session state', { path: req.path })
+      redirectWithFailure(req, res, { reason: 'expired', missing: [] })
       return
     }
 
     if (error) {
-      logger.warn('OIDC callback arrived without session state', { path: req.path })
-      res.redirect('/?login=expired')
+      reportLoginError(error, req)
+      redirectWithFailure(req, res, { reason: 'failed', missing: [] })
       return
     }
 
     if (!user) {
-      res.redirect('/?login=failed')
+      const missing = missingClaimsFromInfo(info)
+      const reason = missing.length > 0 ? 'incomplete' : 'failed'
+      redirectWithFailure(req, res, { reason, missing })
       return
     }
 
     req.logIn(user, loginError => {
       if (loginError) {
-        next(loginError)
+        reportLoginError(loginError, req)
+        redirectWithFailure(req, res, { reason: 'failed', missing: [] })
         return
       }
 
@@ -203,6 +235,10 @@ router.get('/login/callback', (req, res, next) => {
   })
 
   authenticate(req, res, next)
+})
+
+router.get('/login/failure', (req, res) => {
+  res.json(req.session.loginFailure ?? null)
 })
 
 router.get('/user', requireUser, async (req, res) => {

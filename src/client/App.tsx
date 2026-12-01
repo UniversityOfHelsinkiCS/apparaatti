@@ -3,7 +3,7 @@ import CssBaseline from '@mui/material/CssBaseline'
 import Drawer from '@mui/material/Drawer'
 import { useEffect, useRef, useState } from 'react'
 
-import type { User } from '../common/types'
+import type { LoginFailureState, User } from '../common/types'
 import AppHeader from './AppHeader'
 import { hy } from './components/common/hy/hyTokens'
 import CourseRecommendations from './components/CourseRecommendations'
@@ -15,7 +15,8 @@ import { BackendLocaleProvider } from './contexts/backendLocaleContext'
 import { FilterContextProvider, useFilterContext } from './contexts/filterContext'
 import { FilterEditModeProvider } from './contexts/filterEditModeContext'
 import useBreakpoints from './hooks/useBreakpoints'
-import { loginFailureFromUrl, RedirectToLogin } from './util/redirectToLogin'
+import { RedirectToLogin } from './util/redirectToLogin'
+import useApi from './util/useApi'
 import useRequiredUser from './util/useRequiredUser'
 
 const desktopDrawerWidth = '38%'
@@ -131,13 +132,20 @@ const OneThirdDrawerLayout = ({ user }: OneThirdDrawerLayoutProps) => {
 
 const App = () => {
   const { user, isLoading: isUserLoading, isUnauthorized } = useRequiredUser()
-
-  const loginFailure = loginFailureFromUrl()
+  const { data: loginFailure, isLoading: isFailureLoading } = useApi<LoginFailureState | null>(
+    'loginFailure',
+    '/api/login/failure',
+    'GET',
+    undefined,
+    isUnauthorized
+  )
 
   if (isUserLoading) return null // loads too quickly for loading state to make sense
 
   if (isUnauthorized || !user) {
-    return loginFailure ? <LoginFailedPage reason={loginFailure} /> : <RedirectToLogin />
+    if (isFailureLoading) return null
+
+    return loginFailure ? <LoginFailedPage failure={loginFailure} /> : <RedirectToLogin />
   }
 
   return (
