@@ -1,16 +1,15 @@
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
-import type { SeriesLegendItemContext } from '@mui/x-charts/ChartsLegend'
 import { PieChart } from '@mui/x-charts/PieChart'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { StatsFilters, StatsPhase, StatsResponse, StatsVisitorGroup } from './organisationGroups.ts'
-import { pieLegendSx, programmePie } from './statsChartData.ts'
+import ProgrammeLegend from './ProgrammeLegend.tsx'
+import { programmePie } from './statsChartData.ts'
 
 const PIE_HEIGHT = 320
 const PIE_CENTER = PIE_HEIGHT / 2
-const LEGEND_HEIGHT = 110
-const CHART_HEIGHT = PIE_HEIGHT + LEGEND_HEIGHT
+const SERIES_ID = 'programmes'
 
 type ProgrammePieProps = {
   visitors: StatsVisitorGroup[]
@@ -23,9 +22,15 @@ type ProgrammePieProps = {
 const ProgrammePie = ({ visitors, programmeNames, filters, isLoading, onToggleProgramme }: ProgrammePieProps) => {
   const { t } = useTranslation()
   const [phase, setPhase] = useState<StatsPhase>('phase1')
+  const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null)
 
   const pie = programmePie(visitors, filters, phase, programmeNames, t('v2:admin.stats.programmes.unknown'))
   const hiddenProgrammes = phase === 'phase1' ? filters.phase1 : filters.phase2
+  const isEmpty = isLoading || pie.data.length === 0
+  const toggle = useCallback(
+    (programmeKey: string) => onToggleProgramme(phase, programmeKey),
+    [onToggleProgramme, phase]
+  )
 
   return (
     <>
@@ -45,22 +50,24 @@ const ProgrammePie = ({ visitors, programmeNames, filters, isLoading, onTogglePr
         </ToggleButtonGroup>
       </Box>
 
-      <Box sx={{ height: CHART_HEIGHT, position: 'relative' }}>
-        {isLoading || pie.data.length === 0 ? (
+      <Box sx={{ height: PIE_HEIGHT, position: 'relative' }}>
+        {isEmpty ? (
           <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Typography>{isLoading ? t('v2:admin.stats.loading') : t('v2:admin.stats.programmes.noData')}</Typography>
           </Box>
         ) : (
           <>
             <PieChart
-              height={CHART_HEIGHT}
+              height={PIE_HEIGHT}
+              hideLegend
               margin={{ top: 0, bottom: 0, left: 0, right: 0 }}
-              onItemClick={(_event, _pieItem, item: { id?: string | number }) =>
-                onToggleProgramme(phase, String(item.id))
-              }
+              highlightedItem={highlightedIndex === null ? null : { seriesId: SERIES_ID, dataIndex: highlightedIndex }}
+              onHighlightChange={item => setHighlightedIndex(item?.dataIndex ?? null)}
+              onItemClick={(_event, _pieItem, item: { id?: string | number }) => toggle(String(item.id))}
               sx={{ '& .MuiPieChart-arc': { cursor: 'pointer' } }}
               series={[
                 {
+                  id: SERIES_ID,
                   data: pie.data,
                   valueFormatter: pie.valueFormatter,
                   cy: PIE_CENTER,
@@ -69,24 +76,12 @@ const ProgrammePie = ({ visitors, programmeNames, filters, isLoading, onTogglePr
                   highlightScope: { fade: 'global', highlight: 'item' },
                 },
               ]}
-              slotProps={{
-                legend: {
-                  direction: 'horizontal',
-                  position: { vertical: 'bottom', horizontal: 'center' },
-                  sx: pieLegendSx(pie.data, hiddenProgrammes),
-                  onItemClick: (_event: unknown, legendItem: SeriesLegendItemContext) =>
-                    onToggleProgramme(phase, String(pie.data[legendItem.dataIndex ?? -1]?.id)),
-                },
-              }}
             />
             {pie.total > 0 && (
               <Box
                 sx={{
                   position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: PIE_HEIGHT,
+                  inset: 0,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -99,6 +94,18 @@ const ProgrammePie = ({ visitors, programmeNames, filters, isLoading, onTogglePr
           </>
         )}
       </Box>
+
+      {!isEmpty && (
+        <ProgrammeLegend
+          key={phase}
+          data={pie.data}
+          total={pie.total}
+          hiddenProgrammes={hiddenProgrammes}
+          highlightedIndex={highlightedIndex}
+          onHighlight={setHighlightedIndex}
+          onToggle={toggle}
+        />
+      )}
     </>
   )
 }

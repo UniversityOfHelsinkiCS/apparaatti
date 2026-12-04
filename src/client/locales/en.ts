@@ -698,6 +698,8 @@ export default {
           phase2: "Master's programme",
           unknown: 'Unknown',
           noData: 'No study programme data in the selected range.',
+          search: 'Search programmes',
+          noMatches: 'No matching programmes',
         },
         conversion: {
           title: 'Course page conversion',

@@ -698,6 +698,8 @@ export default {
           phase2: 'Maisteriohjelma',
           unknown: 'Ei tiedossa',
           noData: 'Ei koulutusohjelmatietoja valitulla aikavälillä.',
+          search: 'Hae koulutusohjelmaa',
+          noMatches: 'Ei hakua vastaavia koulutusohjelmia',
         },
         conversion: {
           title: 'Kurssisivun konversio',

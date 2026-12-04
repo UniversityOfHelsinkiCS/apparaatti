@@ -701,6 +701,8 @@ export default {
           phase2: 'Magisterprogram',
           unknown: 'Okänt',
           noData: 'Inga utbildningsprogramuppgifter under det valda intervallet.',
+          search: 'Sök utbildningsprogram',
+          noMatches: 'Inga matchande utbildningsprogram',
         },
         conversion: {
           title: 'Konvertering till kurssidan',
