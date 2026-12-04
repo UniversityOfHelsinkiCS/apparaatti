@@ -231,6 +231,7 @@ export type UserVisit = {
   phase1ProgrammeName: LocalizedString | null
   phase2ProgrammeCode: string | null
   phase2ProgrammeName: LocalizedString | null
+  isAdmin: boolean
 }
 
 export type UserSettings = {

@@ -8,6 +8,7 @@ class CoursePageClicks extends Model<InferAttributes<CoursePageClicks>, InferCre
   declare visitorHashHex: string
   declare date: Date
   declare courseId: string
+  declare isAdmin: CreationOptional<boolean>
 }
 
 CoursePageClicks.init(
@@ -16,6 +17,7 @@ CoursePageClicks.init(
     visitorHashHex: { type: DataTypes.STRING, allowNull: false },
     date: { type: DataTypes.DATE, allowNull: false },
     courseId: { type: DataTypes.STRING, allowNull: false },
+    isAdmin: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   },
   { sequelize, underscored: true, timestamps: false }
 )

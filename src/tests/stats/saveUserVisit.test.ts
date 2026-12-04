@@ -54,23 +54,24 @@ describe('saveUserVisitIfUnique', () => {
     vi.mocked(organisationsWithIds).mockReset().mockResolvedValue([])
   })
 
-  it('records a visit for a student with no groups', async () => {
+  it('records a visit for a student with no groups, not flagged as admin', async () => {
     await saveUserVisitIfUnique(student)
 
     expect(createUserVisitsEntry).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(createUserVisitsEntry).mock.calls[0][3]).toBe(false)
   })
 
-  it('skips an admin, so admin traffic never reaches the stats', async () => {
+  it('records an admin visit flagged as admin, so it can be left out of the stats', async () => {
     await saveUserVisitIfUnique(kielikeskusAdmin)
 
-    expect(getUserVisitsByUser).not.toHaveBeenCalled()
-    expect(createUserVisitsEntry).not.toHaveBeenCalled()
+    expect(vi.mocked(getUserVisitsByUser).mock.calls[0][3]).toBe(true)
+    expect(vi.mocked(createUserVisitsEntry).mock.calls[0][3]).toBe(true)
   })
 
-  it('skips a superuser', async () => {
+  it('flags a superuser visit as admin', async () => {
     await saveUserVisitIfUnique(superuser)
 
-    expect(createUserVisitsEntry).not.toHaveBeenCalled()
+    expect(vi.mocked(createUserVisitsEntry).mock.calls[0][3]).toBe(true)
   })
 
   it('does not record a second visit when one already exists in the hour', async () => {
@@ -130,11 +131,10 @@ describe('saveCoursePageClick', () => {
     expect(courseId).toBe('hy-cur-1')
   })
 
-  it('skips an admin', async () => {
+  it('flags an admin click as admin', async () => {
     await saveCoursePageClick(kielikeskusAdmin, 'hy-cur-1')
 
-    expect(createUserVisitsEntry).not.toHaveBeenCalled()
-    expect(createCoursePageClickEntry).not.toHaveBeenCalled()
+    expect(vi.mocked(createCoursePageClickEntry).mock.calls[0][3]).toBe(true)
   })
 })
 
@@ -158,11 +158,10 @@ describe('saveFilterUsage', () => {
     expect(saved).toEqual(selections)
   })
 
-  it('skips a superuser', async () => {
+  it('flags a superuser filter usage as admin', async () => {
     await saveFilterUsage(superuser, [{ filterId: 'study-place', optionId: 'online' }])
 
-    expect(createUserVisitsEntry).not.toHaveBeenCalled()
-    expect(createFilterUsageEntries).not.toHaveBeenCalled()
+    expect(vi.mocked(createFilterUsageEntries).mock.calls[0][3]).toBe(true)
   })
 })
 
@@ -172,7 +171,7 @@ describe('getUserVisitsAtHour', () => {
   })
 
   it('asks for the whole UTC hour the time falls in, not the hour from that minute', async () => {
-    await getUserVisitsAtHour('hash', new Date('2026-02-20T10:47:31.250Z'))
+    await getUserVisitsAtHour('hash', new Date('2026-02-20T10:47:31.250Z'), false)
 
     const [, start, end] = vi.mocked(getUserVisitsByUser).mock.calls[0]
     expect(start.toISOString()).toBe('2026-02-20T10:00:00.000Z')
@@ -180,7 +179,7 @@ describe('getUserVisitsAtHour', () => {
   })
 
   it('rolls over the date when the visit is in the last UTC hour of the day', async () => {
-    await getUserVisitsAtHour('hash', new Date('2026-02-20T23:59:59.999Z'))
+    await getUserVisitsAtHour('hash', new Date('2026-02-20T23:59:59.999Z'), false)
 
     const [, start, end] = vi.mocked(getUserVisitsByUser).mock.calls[0]
     expect(start.toISOString()).toBe('2026-02-20T23:00:00.000Z')

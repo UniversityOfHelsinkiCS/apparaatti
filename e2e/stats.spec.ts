@@ -38,12 +38,14 @@ test('returning within the same hour does not add another visit', async ({ userR
   expect(await visitCountFor(request, e2eUserId)).toBe(before)
 })
 
-test('an admin visit is never recorded', async ({ adminRequest, request, e2eUserId }) => {
-  const before = await visitCountFor(request, e2eUserId)
-
+test('an admin visit is recorded flagged as admin', async ({ adminRequest, request, e2eUserId }) => {
   await adminRequest.get('/api/user')
 
-  expect(await visitCountFor(request, e2eUserId)).toBe(before)
+  const { visits } = await (await request.get('/api/debug/visits')).json()
+  const adminVisits = visits.filter(
+    (visit: { visitorHashHex: string; isAdmin: boolean }) => visit.visitorHashHex === hashOf(e2eUserId) && visit.isAdmin
+  )
+  expect(adminVisits.length).toBeGreaterThan(0)
 })
 
 test('a grouping the schema does not allow is refused without leaking the failure', async ({ request }) => {
@@ -64,12 +66,15 @@ const clickerCount = async (request: APIRequestContext) => {
   return stats.total.clickers.reduce((sum: number, group: { count: number }) => sum + group.count, 0)
 }
 
-const filterUsageStats = async (request: APIRequestContext) => {
-  const response = await request.get(`/api/admin/stats/filters?${rangeAround(Date.now())}`)
+const filterUsageStats = async (request: APIRequestContext, query = '') => {
+  const response = await request.get(`/api/admin/stats/filters?${rangeAround(Date.now())}${query}`)
   return response.json()
 }
 
-test('an admin course page click is never recorded', async ({ adminRequest, request }) => {
+const studyPlaceOptionIds = (stats: { total: { filters: { filterId: string; options: { optionId: string }[] }[] } }) =>
+  stats.total.filters.find(usage => usage.filterId === 'study-place')?.options.map(option => option.optionId) ?? []
+
+test('an admin course page click is left out unless admins are included', async ({ adminRequest, request }) => {
   const before = await clickerCount(request)
 
   const response = await adminRequest.post('/api/stats/course-click', { data: { courseId: 'e2e-course' } })
@@ -112,6 +117,22 @@ test('a selection for a filter that does not exist is dropped', async ({ userReq
   const stats = await filterUsageStats(request)
   const filterIds = stats.total.filters.map((usage: { filterId: string }) => usage.filterId)
   expect(filterIds).not.toContain('e2e-no-such-filter')
+})
+
+test('admin filter usage only shows up with includeAdmins', async ({ adminRequest, request }) => {
+  const selections = [{ filterId: 'study-place', optionId: 'e2e-admin-only' }]
+  const response = await adminRequest.post('/api/stats/filter-usage', { data: { selections } })
+  expect(response.status()).toBe(200)
+
+  expect(studyPlaceOptionIds(await filterUsageStats(request))).not.toContain('e2e-admin-only')
+  expect(studyPlaceOptionIds(await filterUsageStats(request, '&includeAdmins=true'))).toContain('e2e-admin-only')
+})
+
+test('filter usage stats carry the previous range', async ({ request }) => {
+  const stats = await filterUsageStats(request)
+
+  expect(typeof stats.previous.visitors).toBe('number')
+  expect(Array.isArray(stats.previous.filters)).toBe(true)
 })
 
 test('a range that predates every visit reports no visitors', async ({ request }) => {

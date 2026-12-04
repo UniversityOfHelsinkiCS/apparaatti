@@ -680,6 +680,7 @@ export default {
         year: 'Year',
         last14Days: 'Last 14 days',
         exportCsv: 'Export CSV',
+        includeAdmins: 'Include admins',
         csv: {
           period: 'Period',
           faculty: 'Faculty',
@@ -710,6 +711,15 @@ export default {
           filter: 'Filter',
           used: 'Used',
           optionsColumn: 'Options',
+          views: {
+            heatmap: 'Heatmap',
+            trend: 'Trend',
+            usage: 'Usage',
+          },
+          trendHint:
+            'Tile size is users; colour is the change in share of visitors vs the previous period of equal length (percentage points).',
+          shareHint: "Each option's share of all filter interactions in the range.",
+          empty: 'No filter usage in the selected range.',
         },
       },
       backendLocales: {

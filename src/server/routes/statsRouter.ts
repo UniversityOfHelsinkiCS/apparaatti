@@ -24,6 +24,10 @@ const statsQuerySchema = z.object({
   start: z.coerce.date(),
   end: z.coerce.date(),
   groupBy: z.enum(['hour', 'day', 'month', 'year']).default('day'),
+  includeAdmins: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform(value => value === 'true'),
 })
 
 const addHash = <K>(map: Map<K, Set<string>>, key: K, visitorHashHex: string) => {
@@ -40,9 +44,9 @@ const nestedMapOf = (map: Map<string, Map<string, Set<string>>>, key: string) =>
 
 //Returns unique users grouped by 'hour', 'day', 'month', 'year'
 statsRouter.get('/', async (req, res) => {
-  const { start, end, groupBy } = statsQuerySchema.parse(req.query)
-  const visits = await getUserVisits(new Date(start), new Date(end))
-  const clicks = await getCoursePageClicks(new Date(start), new Date(end))
+  const { start, end, groupBy, includeAdmins } = statsQuerySchema.parse(req.query)
+  const visits = await getUserVisits(new Date(start), new Date(end), includeAdmins)
+  const clicks = await getCoursePageClicks(new Date(start), new Date(end), includeAdmins)
   localLog(visits, 'statsRouter')
 
   const profilesPerLabel = new Map<string, VisitorProfiles>()
@@ -99,14 +103,40 @@ statsRouter.get('/', async (req, res) => {
   res.send(result)
 })
 
-statsRouter.get('/filters', async (req, res) => {
-  const { start, end, groupBy } = statsQuerySchema.parse(req.query)
-  const visits = await getUserVisits(new Date(start), new Date(end))
-  const usages = await getFilterUsages(new Date(start), new Date(end))
+type VisitRow = Awaited<ReturnType<typeof getUserVisits>>[number]
+type FilterUsageRow = Awaited<ReturnType<typeof getFilterUsages>>[number]
 
-  const visitorsPerLabel = new Map<string, Set<string>>()
+const filterTotals = (visits: VisitRow[], usages: FilterUsageRow[]) => {
   const usersPerFilter = new Map<string, Set<string>>()
   const usersPerOption = new Map<string, Map<string, Set<string>>>()
+
+  for (const usage of usages) {
+    addHash(usersPerFilter, usage.filterId, usage.visitorHashHex)
+    addHash(nestedMapOf(usersPerOption, usage.filterId), usage.optionId, usage.visitorHashHex)
+  }
+
+  const filters = Array.from(usersPerFilter, ([filterId, users]) => ({
+    filterId,
+    users: users.size,
+    options: Array.from(usersPerOption.get(filterId) ?? [], ([optionId, optionUsers]) => ({
+      optionId,
+      users: optionUsers.size,
+    })),
+  }))
+
+  const totals = { visitors: new Set(visits.map(visit => visit.visitorHashHex)).size, filters }
+  return totals
+}
+
+statsRouter.get('/filters', async (req, res) => {
+  const { start, end, groupBy, includeAdmins } = statsQuerySchema.parse(req.query)
+  const previousStart = new Date(start.getTime() - (end.getTime() - start.getTime()))
+  const visits = await getUserVisits(new Date(start), new Date(end), includeAdmins)
+  const usages = await getFilterUsages(new Date(start), new Date(end), includeAdmins)
+  const previousVisits = await getUserVisits(previousStart, new Date(start), includeAdmins)
+  const previousUsages = await getFilterUsages(previousStart, new Date(start), includeAdmins)
+
+  const visitorsPerLabel = new Map<string, Set<string>>()
   const usersPerLabelFilter = new Map<string, Map<string, Set<string>>>()
 
   for (const visit of visits) {
@@ -115,19 +145,8 @@ statsRouter.get('/filters', async (req, res) => {
 
   for (const usage of usages) {
     const label = getGroupLabel(new Date(usage.date), groupBy)
-    addHash(usersPerFilter, usage.filterId, usage.visitorHashHex)
-    addHash(nestedMapOf(usersPerOption, usage.filterId), usage.optionId, usage.visitorHashHex)
     addHash(nestedMapOf(usersPerLabelFilter, label), usage.filterId, usage.visitorHashHex)
   }
-
-  const totalFilters = Array.from(usersPerFilter, ([filterId, users]) => ({
-    filterId,
-    users: users.size,
-    options: Array.from(usersPerOption.get(filterId) ?? [], ([optionId, optionUsers]) => ({
-      optionId,
-      users: optionUsers.size,
-    })),
-  }))
 
   const groups = getGroupLabels(start, end, groupBy).map(label => {
     const group = {
@@ -141,8 +160,11 @@ statsRouter.get('/filters', async (req, res) => {
     return group
   })
 
-  const totalVisitors = new Set(visits.map(visit => visit.visitorHashHex)).size
-  const result = { total: { visitors: totalVisitors, filters: totalFilters }, groups }
+  const result = {
+    total: filterTotals(visits, usages),
+    previous: filterTotals(previousVisits, previousUsages),
+    groups,
+  }
 
   res.send(result)
 })

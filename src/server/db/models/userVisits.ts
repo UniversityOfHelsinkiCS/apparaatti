@@ -12,6 +12,7 @@ class UserVisits extends Model<InferAttributes<UserVisits>, InferCreationAttribu
   declare phase1ProgrammeName: CreationOptional<LocalizedString | null>
   declare phase2ProgrammeCode: CreationOptional<string | null>
   declare phase2ProgrammeName: CreationOptional<LocalizedString | null>
+  declare isAdmin: CreationOptional<boolean>
 }
 
 UserVisits.init(
@@ -54,6 +55,11 @@ UserVisits.init(
       type: DataTypes.JSONB,
       allowNull: true,
       defaultValue: null,
+    },
+    isAdmin: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
   },
   {

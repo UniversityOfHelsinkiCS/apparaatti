@@ -9,9 +9,22 @@ export type FilterUsageTotal = { filterId: string; users: number; options: { opt
 
 export type FilterUsageGroup = { label: string; visitors: number; filters: { filterId: string; users: number }[] }
 
+export type FilterUsageTotals = { visitors: number; filters: FilterUsageTotal[] }
+
 export type FilterUsageResponse = {
-  total: { visitors: number; filters: FilterUsageTotal[] }
+  total: FilterUsageTotals
+  previous: FilterUsageTotals
   groups: FilterUsageGroup[]
+}
+
+export const trendTileSx = (change: number, largestChange: number) => {
+  const intensity = largestChange === 0 ? 0 : Math.abs(change) / largestChange
+  const color = change > 0 ? hy.bgColor.successBold : hy.palette.red50
+  const sx = {
+    backgroundColor: change === 0 ? hy.bgColor.neutral : alpha(color, 0.3 + 0.7 * intensity),
+    color: hy.textColor.default,
+  }
+  return sx
 }
 
 export const heatCellSx = (percentage: number) => ({

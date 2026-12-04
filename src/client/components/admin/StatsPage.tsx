@@ -46,6 +46,7 @@ const StatsPage = () => {
   const [end, setEnd] = useState(getDefaultEnd)
   const [groupBy, setGroupBy] = useState<GroupBy>('day')
   const [filters, setFilters] = useState<StatsFilters>(emptyStatsFilters)
+  const [includeAdmins, setIncludeAdmins] = useState(false)
 
   const toggleOrganisation = (groupKey: string) =>
     setFilters(previous => ({ ...previous, organisations: toggleKey(previous.organisations, groupKey) }))
@@ -56,9 +57,13 @@ const StatsPage = () => {
   const startDateTime = `${start}T00:00:00.000Z`
   const endDateTime = `${end}T23:59:59.999Z`
 
-  const endpoint = `/api/admin/stats?start=${encodeURIComponent(startDateTime)}&end=${encodeURIComponent(endDateTime)}&groupBy=${encodeURIComponent(groupBy)}`
+  const endpoint = `/api/admin/stats?start=${encodeURIComponent(startDateTime)}&end=${encodeURIComponent(endDateTime)}&groupBy=${encodeURIComponent(groupBy)}&includeAdmins=${includeAdmins}`
 
-  const { data, isLoading } = useApi<StatsResponse>(`admin-stats-${start}-${end}-${groupBy}`, endpoint, 'GET')
+  const { data, isLoading } = useApi<StatsResponse>(
+    `admin-stats-${start}-${end}-${groupBy}-${includeAdmins}`,
+    endpoint,
+    'GET'
+  )
 
   const groupedCounts = Array.isArray(data?.groups) ? data.groups : []
   const totalVisitors = data?.total?.visitors ?? []
@@ -98,9 +103,11 @@ const StatsPage = () => {
         start={start}
         end={end}
         groupBy={groupBy}
+        includeAdmins={includeAdmins}
         onStartChange={setStart}
         onEndChange={setEnd}
         onGroupByChange={setGroupBy}
+        onIncludeAdminsChange={setIncludeAdmins}
         onReset={() => {
           setGroupBy('day')
           setStart(getDefaultStart())
@@ -142,7 +149,12 @@ const StatsPage = () => {
 
       <Divider sx={{ my: 4 }} />
 
-      <FilterUsagePanel startDateTime={startDateTime} endDateTime={endDateTime} groupBy={groupBy} />
+      <FilterUsagePanel
+        startDateTime={startDateTime}
+        endDateTime={endDateTime}
+        groupBy={groupBy}
+        includeAdmins={includeAdmins}
+      />
     </Box>
   )
 }

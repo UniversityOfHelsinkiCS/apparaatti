@@ -680,6 +680,7 @@ export default {
         year: 'Vuosi',
         last14Days: 'Viimeiset 14 päivää',
         exportCsv: 'Lataa CSV',
+        includeAdmins: 'Sisällytä ylläpitäjät',
         csv: {
           period: 'Aikaväli',
           faculty: 'Tiedekunta',
@@ -710,6 +711,15 @@ export default {
           filter: 'Suodatin',
           used: 'Käytetty',
           optionsColumn: 'Vaihtoehdot',
+          views: {
+            heatmap: 'Lämpökartta',
+            trend: 'Trendi',
+            usage: 'Käyttö',
+          },
+          trendHint:
+            'Ruudun koko on käyttäjämäärä; väri on muutos kävijöiden osuudessa edelliseen yhtä pitkään jaksoon verrattuna (prosenttiyksikköä).',
+          shareHint: 'Kunkin vaihtoehdon osuus kaikista suodatinvalinnoista valitulla aikavälillä.',
+          empty: 'Ei suodattimien käyttöä valitulla aikavälillä.',
         },
       },
       backendLocales: {

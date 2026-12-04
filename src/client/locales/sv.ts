@@ -683,6 +683,7 @@ export default {
         year: 'År',
         last14Days: 'Senaste 14 dagarna',
         exportCsv: 'Ladda ner CSV',
+        includeAdmins: 'Inkludera administratörer',
         csv: {
           period: 'Intervall',
           faculty: 'Fakultet',
@@ -713,6 +714,15 @@ export default {
           filter: 'Filter',
           used: 'Använt',
           optionsColumn: 'Alternativ',
+          views: {
+            heatmap: 'Värmekarta',
+            trend: 'Trend',
+            usage: 'Användning',
+          },
+          trendHint:
+            'Rutans storlek är antal användare; färgen är förändringen i andel besökare jämfört med föregående lika långa period (procentenheter).',
+          shareHint: 'Varje alternativs andel av alla filterval under perioden.',
+          empty: 'Ingen filteranvändning under den valda perioden.',
         },
       },
       backendLocales: {

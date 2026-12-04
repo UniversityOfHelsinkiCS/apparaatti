@@ -22,7 +22,7 @@ export async function hashUser(user: User): Promise<string> {
 
 //looks for visits done at time
 //returns all visits of the hour so 10:02 and 10:10 returns the visits for hour 10
-export async function getUserVisitsAtHour(visitorHashHex: string, date: Date) {
+export async function getUserVisitsAtHour(visitorHashHex: string, date: Date, admin: boolean) {
   const startHour = new Date(date)
   // Normalize to UTC hour boundaries to match stored UTC timestamps
   startHour.setUTCHours(startHour.getUTCHours(), 0, 0, 0)
@@ -30,9 +30,11 @@ export async function getUserVisitsAtHour(visitorHashHex: string, date: Date) {
   const endHour = new Date(startHour)
   endHour.setUTCHours(startHour.getUTCHours() + 1)
 
-  const visits = await getUserVisitsByUser(visitorHashHex, startHour, endHour)
+  const visits = await getUserVisitsByUser(visitorHashHex, startHour, endHour, admin)
   return visits
 }
+
+const isAdminUser = (user: User) => isAdmin(user) || isSuperuser(user)
 
 function programmeOf(phase: EducationPhase | null | undefined) {
   const code = phase?.code ?? null
@@ -67,44 +69,32 @@ export async function getUserVisitStudyData(user: User): Promise<VisitStudyData>
 }
 
 export async function saveUserVisitIfUnique(user: User) {
-  if (isAdmin(user) || isSuperuser(user)) {
-    localLog('admin or superuser, skipping', 'saveUserVisitIfUnique')
-    return
-  }
-
+  const admin = isAdminUser(user)
   const time = new Date()
   const visitorHashHex = await hashUser(user)
   localLog(time, 'saveUserVisitIfUnique')
   localLog(visitorHashHex, 'saveUserVisitIfUnique')
 
-  const userVisits = await getUserVisitsAtHour(visitorHashHex, time)
+  const userVisits = await getUserVisitsAtHour(visitorHashHex, time, admin)
   localLog(userVisits, 'saveUserVisitIfUnique')
 
   if (userVisits.length === 0) {
     localLog('created entry', 'saveUserVisitIfUnique')
     const studyData = await getUserVisitStudyData(user)
-    await createUserVisitsEntry(visitorHashHex, time, studyData)
+    await createUserVisitsEntry(visitorHashHex, time, studyData, admin)
   } else {
     localLog('entry exists skipping', 'saveUserVisitIfUnique')
   }
 }
 
 export async function saveCoursePageClick(user: User, courseId: string) {
-  if (isAdmin(user) || isSuperuser(user)) {
-    return
-  }
-
   await saveUserVisitIfUnique(user)
   const visitorHashHex = await hashUser(user)
-  await createCoursePageClickEntry(visitorHashHex, new Date(), courseId)
+  await createCoursePageClickEntry(visitorHashHex, new Date(), courseId, isAdminUser(user))
 }
 
 export async function saveFilterUsage(user: User, selections: FilterSelection[]) {
-  if (isAdmin(user) || isSuperuser(user)) {
-    return
-  }
-
   await saveUserVisitIfUnique(user)
   const visitorHashHex = await hashUser(user)
-  await createFilterUsageEntries(visitorHashHex, new Date(), selections)
+  await createFilterUsageEntries(visitorHashHex, new Date(), selections, isAdminUser(user))
 }

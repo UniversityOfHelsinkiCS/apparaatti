@@ -9,6 +9,7 @@ class FilterUsages extends Model<InferAttributes<FilterUsages>, InferCreationAtt
   declare date: Date
   declare filterId: string
   declare optionId: string
+  declare isAdmin: CreationOptional<boolean>
 }
 
 FilterUsages.init(
@@ -18,6 +19,7 @@ FilterUsages.init(
     date: { type: DataTypes.DATE, allowNull: false },
     filterId: { type: DataTypes.STRING, allowNull: false },
     optionId: { type: DataTypes.STRING, allowNull: false },
+    isAdmin: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   },
   { sequelize, underscored: true, timestamps: false }
 )

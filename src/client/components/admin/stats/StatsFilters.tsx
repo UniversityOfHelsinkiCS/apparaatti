@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { type GroupBy, toDayLabel } from '../../../../common/datelabels.ts'
 import BlackOutlinedButton from '../../common/BlackOutlinedButton.tsx'
+import LabeledCheckbox from '../../common/LabeledCheckbox.tsx'
 
 export const getDefaultStart = () => {
   const date = new Date()
@@ -16,9 +17,11 @@ type StatsFiltersProps = {
   start: string
   end: string
   groupBy: GroupBy
+  includeAdmins: boolean
   onStartChange: (start: string) => void
   onEndChange: (end: string) => void
   onGroupByChange: (groupBy: GroupBy) => void
+  onIncludeAdminsChange: (includeAdmins: boolean) => void
   onReset: () => void
 }
 
@@ -26,9 +29,11 @@ const StatsFilters = ({
   start,
   end,
   groupBy,
+  includeAdmins,
   onStartChange,
   onEndChange,
   onGroupByChange,
+  onIncludeAdminsChange,
   onReset,
 }: StatsFiltersProps) => {
   const { t } = useTranslation()
@@ -66,6 +71,11 @@ const StatsFilters = ({
         </Select>
       </FormControl>
       <BlackOutlinedButton onClick={onReset}>{t('v2:admin.stats.last14Days')}</BlackOutlinedButton>
+      <LabeledCheckbox
+        label={t('v2:admin.stats.includeAdmins')}
+        checked={includeAdmins}
+        onChange={event => onIncludeAdminsChange(event.target.checked)}
+      />
     </Stack>
   )
 }
