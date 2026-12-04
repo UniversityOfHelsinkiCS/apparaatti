@@ -1,11 +1,11 @@
 # How Course Recommendation Works
 
-The app recommends courses in two phases: the server narrows and sorts the pool by org and language; the client then filters that pool by user preferences. The server implementation is in `src/server/util/recommender.ts` and the client-side filtering is in `src/client/util/filtering.ts` and `src/client/contexts/filterContext.tsx`.
+The app recommends courses in two phases: the server narrows and sorts the pool by org and language; the client then filters that pool by user preferences. The server implementation is in `src/server/util/recommender.ts`; the client-side checks are in `src/client/util/filtering.ts` and they are applied by `filterCourseDatas` in `src/client/contexts/filter/filterState.ts`.
 
 ## In a nutshell
 
 1. The client sends the four core answers (language, primary language, its specification, and organisation).
-2. The server loads course codes for the matching org-language bucket from the spreadsheet.
+2. The server loads course codes for the matching org-language bucket from the recommendation code rows in the database.
 3. The server fetches all matching course realizations from the database.
 4. For Finnish and Swedish primary-language choices the server immediately drops courses not specific to the user's faculty.
 5. The server sorts courses by tier and returns the full sorted list.
@@ -41,14 +41,16 @@ Courses are returned in this priority order:
 3. Mentoring / numbered courses
 4. Challenge / `ERI` courses
 
+Exams are demoted below all of these, whatever tier they would otherwise land in.
+
 ## Notes
 
 ### This is not semantic recommendation
 
 The system does not read course descriptions and infer meaning from text. It is entirely driven by:
 
-- course codes and the spreadsheet code lists
-- custom code URNs
+- course codes and the recommendation code rows
+- custom code URNs, as resolved through course tags
 - organisation links via `groupIds`
 - `courseUnitRealisationTypeUrn`
 - a few name-based heuristics

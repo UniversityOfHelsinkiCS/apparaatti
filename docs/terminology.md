@@ -6,31 +6,15 @@ This file explains the project-specific shorthand used in the codebase and recom
 
 ### answerData
 
-The raw answers submitted from the filter UI. This is the user input before it is converted into coordinates.
+The raw answers submitted from the filter UI. The four core answers — language, primary language, its specification, and organisation — are posted to `/form/coursedata`; the rest are applied by the client.
 
-### strictFields
+### CourseData
 
-A list of filter ids that should behave as hard requirements. If a course fails one of these during scoring, it is removed instead of merely receiving fewer points.
+The shape of one recommendable course realization: the merged realization and unit data, its resolved `customCodeUrns`, period, and `normalizedStudyPlace`. This is what `/form/coursedata` returns an array of, and what every filter check takes.
 
-### userCoordinates
+### tier
 
-The normalized coordinate representation of the user's answers. This is the target profile courses are compared against.
-
-### courseCoordinates
-
-The coordinate representation of one course. These values are computed from course codes, custom code URNs, organisation mappings, and a few heuristics.
-
-### CourseRecommendation
-
-The runtime object used by the ranking algorithm. It contains:
-
-- the merged course data
-- the course coordinates
-- the final score in `points` after ranking
-
-### pointBasedRecommendations
-
-The final ordered list returned by the backend. This is the list shown in the UI.
+The sort rank the server gives a course in `src/server/util/recommender.ts`. Faculty-specific courses rank above generic `KAIKKI` ones, which rank above mentoring courses, which rank above `ERI` / challenge ones; exams are pushed below everything. It decides order only — nothing is dropped for ranking low, and the user's answers are not scored against a profile.
 
 ## Filter Terms
 
@@ -100,7 +84,27 @@ The realization type URN string on a course realization. The recommender uses th
 
 Organisation ids linked to a course realization. These are resolved to organisation records and used for organisation-based recommendation logic.
 
-### organisation recommendation data
+### recommendation codes
 
-The spreadsheet-backed mapping loaded from `data/data.xlsx`. It tells the recommender which course codes belong to which organisation-language buckets.
+The database rows that tell the recommender which course codes belong to which organisation-language bucket. Read by `allRecommendationCodeRows()`, edited at `/admin/recommendation-codes`, seeded once from `data/data.ts`. See [data.md](data.md).
+
+### course tag
+
+A short key such as `kks-val` or `kkt-mat` that an admin can add to, or ignore on, a course realization from `/admin/course-tags`. Tags are resolved into `customCodeUrns` before the recommender inspects a course, so they override what Sisu sent. See [data.md](data.md).
+
+### visitorHashHex
+
+The SHA-256 of a user's id, used as the key on every usage statistics row instead of the id itself. Stable per person, so unique-visitor counts work, but not reversible from inside the app. See [stats.md](stats.md).
+
+### visitor profile
+
+A visitor's `organisationCode | phase1Code | phase2Code`, merged from their visit rows. The stats page counts profiles, not visits, so one person appearing five times counts once. See [stats.md](stats.md).
+
+### conversion rate
+
+The share of visitors who opened a course page. Unique clickers divided by unique visitors, over whatever the stats filters leave visible. See [stats.md](stats.md).
+
+### snapshot / version
+
+A draft of the whole filter configuration or of all course tags. You build one from a base plus mutations, diff it against what is published, and activate it to publish. Both are stored as a single payload row rather than as edits to the live tables.
 

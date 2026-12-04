@@ -11,11 +11,12 @@ export type StatsVisitorGroup = {
 export type StatsRow = {
   label: string
   visitors: StatsVisitorGroup[]
+  clickers: StatsVisitorGroup[]
 }
 
 export type StatsResponse = {
   groups: StatsRow[]
-  total: { visitors: StatsVisitorGroup[] }
+  total: { visitors: StatsVisitorGroup[]; clickers: StatsVisitorGroup[] }
   programmeNames: Record<string, LocalizedString>
 }
 

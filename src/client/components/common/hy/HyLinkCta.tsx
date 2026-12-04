@@ -45,6 +45,7 @@ interface HyLinkCtaProps {
   opensInNewWindowLabel: string
   children: React.ReactNode
   sx?: SxProps
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>
 }
 
 type OwnerState = { variant: Variant; colour: Colour; size: Size }
@@ -236,6 +237,7 @@ const HyLinkCta = ({
   opensInNewWindowLabel,
   children,
   sx,
+  onClick,
 }: HyLinkCtaProps) => {
   const opensNewTab = target === '_blank'
   const effectiveRel = opensNewTab ? (rel ? `${rel} noopener noreferrer` : 'noopener noreferrer') : rel
@@ -257,6 +259,7 @@ const HyLinkCta = ({
       rel={effectiveRel}
       aria-disabled={disabled ? 'true' : undefined}
       aria-label={effectiveAriaLabel}
+      onClick={onClick}
     >
       {iconPosition === 'start' && iconEl}
       <Text>{children}</Text>

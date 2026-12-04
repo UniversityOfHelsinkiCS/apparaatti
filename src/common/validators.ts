@@ -123,6 +123,17 @@ export const UserSettingsSchema = z.object({
   educationLanguage: z.string().min(1).max(255),
 })
 
+export const CoursePageClickSchema = z.object({ courseId: z.string().min(1).max(255) })
+
+const FilterSelectionSchema = z.object({
+  filterId: z.string().min(1).max(255),
+  optionId: z.string().min(1).max(255),
+})
+
+export const FilterUsageSchema = z.object({ selections: z.array(FilterSelectionSchema) })
+
+export type FilterSelection = z.infer<typeof FilterSelectionSchema>
+
 export const BackendLocaleKeySchema = z.object({
   key: z
     .string()

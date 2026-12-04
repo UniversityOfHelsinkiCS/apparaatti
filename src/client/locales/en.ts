@@ -698,6 +698,19 @@ export default {
           unknown: 'Unknown',
           noData: 'No study programme data in the selected range.',
         },
+        conversion: {
+          title: 'Course page conversion',
+          summary: '{{percentage}} % of users ({{clickers}} / {{visitors}}) opened a course page',
+          series: 'Opened a course page',
+        },
+        filterUsage: {
+          title: 'Filter usage',
+          byOption: 'Share of users per option',
+          byPeriod: 'Share of users per period',
+          filter: 'Filter',
+          used: 'Used',
+          optionsColumn: 'Options',
+        },
       },
       backendLocales: {
         loading: 'Loading texts...',

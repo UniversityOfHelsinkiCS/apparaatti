@@ -17,11 +17,27 @@ vi.mock('../../server/util/dev.ts', () => ({
   localLog: vi.fn(),
 }))
 
+vi.mock('../../server/util/dbActions/coursePageClicks.ts', () => ({
+  createCoursePageClickEntry: vi.fn(),
+}))
+
+vi.mock('../../server/util/dbActions/filterUsages.ts', () => ({
+  createFilterUsageEntries: vi.fn(),
+}))
+
 import type { User } from '../../common/types.ts'
+import { createCoursePageClickEntry } from '../../server/util/dbActions/coursePageClicks.ts'
+import { createFilterUsageEntries } from '../../server/util/dbActions/filterUsages.ts'
 import { organisationsWithIds } from '../../server/util/dbActions/organisations.ts'
 import { studyRightsForPersonId } from '../../server/util/dbActions/studyRights.ts'
 import { createUserVisitsEntry, getUserVisitsByUser } from '../../server/util/dbActions/userVisits.ts'
-import { getUserVisitsAtHour, hashUser, saveUserVisitIfUnique } from '../../server/util/userVisitHelpers.ts'
+import {
+  getUserVisitsAtHour,
+  hashUser,
+  saveCoursePageClick,
+  saveFilterUsage,
+  saveUserVisitIfUnique,
+} from '../../server/util/userVisitHelpers.ts'
 
 const userWithGroups = (groups: string[]): User =>
   ({ id: 'hy-hlo-1', username: 'student', hyGroupCn: groups }) as unknown as User
@@ -93,6 +109,60 @@ describe('saveUserVisitIfUnique', () => {
       phase2ProgrammeCode: null,
       phase2ProgrammeName: null,
     })
+  })
+})
+
+describe('saveCoursePageClick', () => {
+  beforeEach(() => {
+    vi.mocked(getUserVisitsByUser).mockReset().mockResolvedValue([])
+    vi.mocked(createUserVisitsEntry).mockReset()
+    vi.mocked(createCoursePageClickEntry).mockReset()
+    vi.mocked(studyRightsForPersonId).mockReset().mockResolvedValue([])
+    vi.mocked(organisationsWithIds).mockReset().mockResolvedValue([])
+  })
+
+  it('records a visit alongside the click, so the conversion of an hour never exceeds 100 %', async () => {
+    await saveCoursePageClick(student, 'hy-cur-1')
+
+    expect(createUserVisitsEntry).toHaveBeenCalledTimes(1)
+    const [visitorHashHex, , courseId] = vi.mocked(createCoursePageClickEntry).mock.calls[0]
+    expect(visitorHashHex).toBe(await hashUser(student))
+    expect(courseId).toBe('hy-cur-1')
+  })
+
+  it('skips an admin', async () => {
+    await saveCoursePageClick(kielikeskusAdmin, 'hy-cur-1')
+
+    expect(createUserVisitsEntry).not.toHaveBeenCalled()
+    expect(createCoursePageClickEntry).not.toHaveBeenCalled()
+  })
+})
+
+describe('saveFilterUsage', () => {
+  beforeEach(() => {
+    vi.mocked(getUserVisitsByUser).mockReset().mockResolvedValue([])
+    vi.mocked(createUserVisitsEntry).mockReset()
+    vi.mocked(createFilterUsageEntries).mockReset()
+    vi.mocked(studyRightsForPersonId).mockReset().mockResolvedValue([])
+    vi.mocked(organisationsWithIds).mockReset().mockResolvedValue([])
+  })
+
+  it('records a visit and passes the selections on under the hash', async () => {
+    const selections = [{ filterId: 'study-place', optionId: 'online' }]
+
+    await saveFilterUsage(student, selections)
+
+    expect(createUserVisitsEntry).toHaveBeenCalledTimes(1)
+    const [visitorHashHex, , saved] = vi.mocked(createFilterUsageEntries).mock.calls[0]
+    expect(visitorHashHex).toBe(await hashUser(student))
+    expect(saved).toEqual(selections)
+  })
+
+  it('skips a superuser', async () => {
+    await saveFilterUsage(superuser, [{ filterId: 'study-place', optionId: 'online' }])
+
+    expect(createUserVisitsEntry).not.toHaveBeenCalled()
+    expect(createFilterUsageEntries).not.toHaveBeenCalled()
   })
 })
 

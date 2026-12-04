@@ -26,3 +26,15 @@ export const visitorGroups = (profiles: VisitorProfiles) => {
 
   return Array.from(groups.values()).sort((a, b) => b.count - a.count)
 }
+
+const unknownProfile: VisitorProfile = { organisationCode: null, phase1Code: null, phase2Code: null }
+
+export const clickerGroups = (clickers: Iterable<string>, profiles: VisitorProfiles) => {
+  const clickerProfiles: VisitorProfiles = new Map()
+
+  for (const visitorHashHex of clickers) {
+    clickerProfiles.set(visitorHashHex, profiles.get(visitorHashHex) ?? unknownProfile)
+  }
+
+  return visitorGroups(clickerProfiles)
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  clickerGroups,
   mergedProfile,
   visitorGroups,
   type VisitorProfile,
@@ -91,5 +92,25 @@ describe('visitorGroups', () => {
     )
 
     expect(groups.map(group => group.count)).toEqual([3, 1])
+  })
+})
+
+describe('clickerGroups', () => {
+  it('groups clickers by their visit profile and leaves non-clicking visitors out', () => {
+    const profiles = profilesOf([
+      ['hash-a', profile({ organisationCode: 'H50' })],
+      ['hash-b', profile({ organisationCode: 'H50' })],
+      ['hash-c', profile({ organisationCode: 'H55' })],
+    ])
+
+    const groups = clickerGroups(['hash-a', 'hash-b'], profiles)
+
+    expect(groups).toEqual([{ ...profile({ organisationCode: 'H50' }), count: 2 }])
+  })
+
+  it('puts a clicker without a visit profile into the unknown group', () => {
+    const groups = clickerGroups(['hash-x'], profilesOf([]))
+
+    expect(groups).toEqual([{ ...profile(), count: 1 }])
   })
 })

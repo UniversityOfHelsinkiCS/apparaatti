@@ -7,6 +7,8 @@ import useApi from '../../util/useApi.tsx'
 import BlackOutlinedButton from '../common/BlackOutlinedButton.tsx'
 import { useAdminUser } from './AdminMain.tsx'
 import AdminNavbar from './AdminNavbar.tsx'
+import ConversionRate from './stats/ConversionRate.tsx'
+import FilterUsagePanel from './stats/FilterUsagePanel.tsx'
 import OrganisationFilterControls from './stats/OrganisationFilterControls.tsx'
 import {
   emptyStatsFilters,
@@ -14,11 +16,10 @@ import {
   type StatsPhase,
   type StatsResponse,
 } from './stats/organisationGroups.ts'
-import ProgrammePie from './stats/ProgrammePie.tsx'
 import { organisationGroupKeys } from './stats/statsChartData.ts'
 import { downloadCsv, statsCsv } from './stats/statsCsv.ts'
 import StatsFiltersControls, { getDefaultEnd, getDefaultStart } from './stats/StatsFilters.tsx'
-import UniqueUsersPie from './stats/UniqueUsersPie.tsx'
+import UniqueUsersSection from './stats/UniqueUsersSection.tsx'
 import VisitsBarChart from './stats/VisitsBarChart.tsx'
 
 const DownloadIcon = () => (
@@ -126,35 +127,22 @@ const StatsPage = () => {
 
       <Divider sx={{ my: 4 }} />
 
-      <Typography variant="h4" align="center" sx={{ mb: 2 }}>
-        {t('v2:admin.stats.uniqueUsers')}
-      </Typography>
+      <UniqueUsersSection
+        visitors={totalVisitors}
+        programmeNames={programmeNames}
+        filters={filters}
+        isLoading={isLoading}
+        onToggleOrganisation={toggleOrganisation}
+        onToggleProgramme={toggleProgramme}
+      />
 
-      <Stack
-        direction={{ xs: 'column', md: 'row' }}
-        spacing={4}
-        divider={<Divider orientation="vertical" flexItem />}
-        alignItems="stretch"
-      >
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <UniqueUsersPie
-            visitors={totalVisitors}
-            filters={filters}
-            isLoading={isLoading}
-            onToggleOrganisation={toggleOrganisation}
-          />
-        </Box>
+      <Divider sx={{ my: 4 }} />
 
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <ProgrammePie
-            visitors={totalVisitors}
-            programmeNames={programmeNames}
-            filters={filters}
-            isLoading={isLoading}
-            onToggleProgramme={toggleProgramme}
-          />
-        </Box>
-      </Stack>
+      <ConversionRate rows={groupedCounts} total={data?.total} filters={filters} isLoading={isLoading} />
+
+      <Divider sx={{ my: 4 }} />
+
+      <FilterUsagePanel startDateTime={startDateTime} endDateTime={endDateTime} groupBy={groupBy} />
     </Box>
   )
 }

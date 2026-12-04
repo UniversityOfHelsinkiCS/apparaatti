@@ -6,6 +6,7 @@ import type { FilterStateType } from './filter/filterState'
 import useCourseRecommendations from './filter/useCourseRecommendations'
 import useFilterAnswers from './filter/useFilterAnswers'
 import useFilterSources, { type OrganisationOption, type StudyDataResponse } from './filter/useFilterSources'
+import useFilterUsageReporting from './filter/useFilterUsageReporting'
 import useOptionCounts from './filter/useOptionCounts'
 import useWelcomeModal from './filter/useWelcomeModal'
 import { useFilterEditMode } from './filterEditModeContext'
@@ -72,6 +73,8 @@ export const FilterContextProvider = ({ children }: { children: ReactNode }) => 
   })
 
   const { getOptionCount } = useOptionCounts({ filters, filterState, variantQuery, courseRecommendations })
+
+  useFilterUsageReporting(filterState)
 
   return (
     <FilterContext.Provider

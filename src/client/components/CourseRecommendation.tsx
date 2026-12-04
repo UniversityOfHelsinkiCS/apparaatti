@@ -10,6 +10,7 @@ import useBreakpoints from '../hooks/useBreakpoints'
 import useOpensInNewWindowLabel from '../hooks/useOpensInNewWindowLabel'
 import { foreignLanguage } from '../util/contentLanguage'
 import { translateLocalizedString } from '../util/i18n'
+import { apiFetch } from '../util/useApi'
 import HyLinkCta from './common/hy/HyLinkCta'
 import HyTag from './common/hy/HyTag'
 import { hy } from './common/hy/hyTokens'
@@ -60,6 +61,9 @@ const CourseRecommendation = ({ course }: { course: CourseData }) => {
   const filterContext = useFilterContext()
   const baseUrl = 'https://studies.helsinki.fi/kurssit/toteutus'
   const courseUrl = `${baseUrl}/${course.id}`
+  const recordCoursePageClick = () => {
+    void apiFetch('/api/stats/course-click', 'POST', { courseId: course.id })
+  }
   const courseCodes = course.courseCodes.join(', ')
   const periodVariant = getFilterVariant(filterContext, 'study-period')
   const studyPlaceVariant = getFilterVariant(filterContext, 'study-place')
@@ -191,6 +195,7 @@ const CourseRecommendation = ({ course }: { course: CourseData }) => {
           target="_blank"
           aria-label={t('course:showCourse', { course: courseTitle })}
           opensInNewWindowLabel={opensInNewWindowLabel}
+          onClick={recordCoursePageClick}
           sx={{ alignSelf: 'flex-start', mt: isMobile ? '4px' : 0 }}
           size={isMobile ? 'small' : 'medium'}
         >

@@ -701,6 +701,19 @@ export default {
           unknown: 'Okänt',
           noData: 'Inga utbildningsprogramuppgifter under det valda intervallet.',
         },
+        conversion: {
+          title: 'Konvertering till kurssidan',
+          summary: '{{percentage}} % av användarna ({{clickers}} / {{visitors}}) öppnade en kurssida',
+          series: 'Öppnade en kurssida',
+        },
+        filterUsage: {
+          title: 'Användning av filter',
+          byOption: 'Andel användare per alternativ',
+          byPeriod: 'Andel användare per period',
+          filter: 'Filter',
+          used: 'Använt',
+          optionsColumn: 'Alternativ',
+        },
       },
       backendLocales: {
         loading: 'Laddar texter...',

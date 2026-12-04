@@ -59,6 +59,61 @@ test('a grouping the schema does not allow is refused without leaking the failur
   expect(JSON.stringify(body)).not.toContain('node_modules')
 })
 
+const clickerCount = async (request: APIRequestContext) => {
+  const stats = await (await request.get(`/api/admin/stats?${rangeAround(Date.now())}`)).json()
+  return stats.total.clickers.reduce((sum: number, group: { count: number }) => sum + group.count, 0)
+}
+
+const filterUsageStats = async (request: APIRequestContext) => {
+  const response = await request.get(`/api/admin/stats/filters?${rangeAround(Date.now())}`)
+  return response.json()
+}
+
+test('an admin course page click is never recorded', async ({ adminRequest, request }) => {
+  const before = await clickerCount(request)
+
+  const response = await adminRequest.post('/api/stats/course-click', { data: { courseId: 'e2e-course' } })
+
+  expect(response.status()).toBe(200)
+  expect(await clickerCount(request)).toBe(before)
+})
+
+test('a student course page click reaches the conversion stats', async ({ userRequest, request }) => {
+  const response = await userRequest.post('/api/stats/course-click', { data: { courseId: 'e2e-course' } })
+  expect(response.status()).toBe(200)
+
+  const stats = await (await request.get(`/api/admin/stats?${rangeAround(Date.now())}`)).json()
+  expect(await clickerCount(request)).toBeGreaterThan(0)
+  expect(stats.groups.every((group: { clickers: unknown }) => Array.isArray(group.clickers))).toBe(true)
+})
+
+test('a course page click without a course id is refused', async ({ userRequest }) => {
+  const response = await userRequest.post('/api/stats/course-click', { data: {} })
+
+  expect(response.status()).toBe(400)
+})
+
+test('a student filter selection reaches the filter usage stats', async ({ userRequest, request }) => {
+  const selections = [{ filterId: 'study-place', optionId: 'online' }]
+  const response = await userRequest.post('/api/stats/filter-usage', { data: { selections } })
+  expect(response.status()).toBe(200)
+
+  const stats = await filterUsageStats(request)
+  const studyPlace = stats.total.filters.find((usage: { filterId: string }) => usage.filterId === 'study-place')
+  expect(studyPlace.users).toBeGreaterThan(0)
+  expect(studyPlace.options.map((option: { optionId: string }) => option.optionId)).toContain('online')
+  expect(stats.total.visitors).toBeGreaterThan(0)
+})
+
+test('a selection for a filter that does not exist is dropped', async ({ userRequest, request }) => {
+  const selections = [{ filterId: 'e2e-no-such-filter', optionId: 'x' }]
+  await userRequest.post('/api/stats/filter-usage', { data: { selections } })
+
+  const stats = await filterUsageStats(request)
+  const filterIds = stats.total.filters.map((usage: { filterId: string }) => usage.filterId)
+  expect(filterIds).not.toContain('e2e-no-such-filter')
+})
+
 test('a range that predates every visit reports no visitors', async ({ request }) => {
   const start = new Date('2020-01-01T00:00:00.000Z').toISOString()
   const end = new Date('2020-01-02T00:00:00.000Z').toISOString()

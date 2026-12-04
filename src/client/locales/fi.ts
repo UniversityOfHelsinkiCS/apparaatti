@@ -698,6 +698,19 @@ export default {
           unknown: 'Ei tiedossa',
           noData: 'Ei koulutusohjelmatietoja valitulla aikavälillä.',
         },
+        conversion: {
+          title: 'Kurssisivun konversio',
+          summary: '{{percentage}} % käyttäjistä ({{clickers}} / {{visitors}}) avasi kurssisivun',
+          series: 'Avasi kurssisivun',
+        },
+        filterUsage: {
+          title: 'Suodattimien käyttö',
+          byOption: 'Käyttäjien osuus vaihtoehdoittain',
+          byPeriod: 'Käyttäjien osuus jaksoittain',
+          filter: 'Suodatin',
+          used: 'Käytetty',
+          optionsColumn: 'Vaihtoehdot',
+        },
       },
       backendLocales: {
         loading: 'Ladataan tekstejä...',

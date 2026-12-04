@@ -1,4 +1,7 @@
 import type { EducationPhase, User, VisitStudyData } from '../../common/types.ts'
+import type { FilterSelection } from '../../common/validators.ts'
+import { createCoursePageClickEntry } from './dbActions/coursePageClicks.ts'
+import { createFilterUsageEntries } from './dbActions/filterUsages.ts'
 import { organisationsWithIds } from './dbActions/organisations.ts'
 import { studyRightsForPersonId } from './dbActions/studyRights.ts'
 import { createUserVisitsEntry, getUserVisitsByUser } from './dbActions/userVisits.ts'
@@ -84,4 +87,24 @@ export async function saveUserVisitIfUnique(user: User) {
   } else {
     localLog('entry exists skipping', 'saveUserVisitIfUnique')
   }
+}
+
+export async function saveCoursePageClick(user: User, courseId: string) {
+  if (isAdmin(user) || isSuperuser(user)) {
+    return
+  }
+
+  await saveUserVisitIfUnique(user)
+  const visitorHashHex = await hashUser(user)
+  await createCoursePageClickEntry(visitorHashHex, new Date(), courseId)
+}
+
+export async function saveFilterUsage(user: User, selections: FilterSelection[]) {
+  if (isAdmin(user) || isSuperuser(user)) {
+    return
+  }
+
+  await saveUserVisitIfUnique(user)
+  const visitorHashHex = await hashUser(user)
+  await createFilterUsageEntries(visitorHashHex, new Date(), selections)
 }

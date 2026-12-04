@@ -17,7 +17,8 @@ import {
   UNKNOWN_PROGRAMME_COLOR,
 } from './organisationGroups.ts'
 
-const percentageOf = (part: number, total: number) => (total === 0 ? 0 : Number(((part / total) * 100).toFixed(1)))
+export const percentageOf = (part: number, total: number) =>
+  total === 0 ? 0 : Number(((part / total) * 100).toFixed(1))
 
 const organisationCounts = (visitors: StatsVisitorGroup[], filters: StatsFilters) => {
   const counts = new Map<string, number>()
@@ -145,3 +146,13 @@ export const pieLegendSx = (data: { id: string }[], hiddenSlices: string[]) => (
       .map(({ index }) => [`& li[data-index="${index}"]`, HIDDEN_LEGEND_ITEM_SX])
   ),
 })
+
+const visibleCount = (visitors: StatsVisitorGroup[], filters: StatsFilters) =>
+  visitors.filter(visitor => isVisitorVisible(visitor, filters)).reduce((sum, visitor) => sum + visitor.count, 0)
+
+export const conversionOf = (visitors: StatsVisitorGroup[], clickers: StatsVisitorGroup[], filters: StatsFilters) => {
+  const visible = visibleCount(visitors, filters)
+  const clicked = visibleCount(clickers, filters)
+  const conversion = { visitors: visible, clickers: clicked, percentage: percentageOf(clicked, visible) }
+  return conversion
+}

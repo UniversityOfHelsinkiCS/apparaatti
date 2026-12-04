@@ -14,6 +14,8 @@ import type {
 import type { User } from '../../common/types.ts'
 import {
   BackendLocaleQuerySchema,
+  CoursePageClickSchema,
+  FilterUsageSchema,
   FormSubmissionSchema,
   UserFeedbackSchema,
   UserSettingsSchema,
@@ -45,7 +47,7 @@ import { missingClaimsFromInfo } from '../util/loginClaims.ts'
 import { codesForOrganisation, courseHasCustomCodeUrn } from '../util/organisationCourseRecommmendations.ts'
 import { getCourseData, getRealisationsWithCourseUnitCodes } from '../util/recommender.ts'
 import { getStudyData } from '../util/studydata.ts'
-import { saveUserVisitIfUnique } from '../util/userVisitHelpers.ts'
+import { saveCoursePageClick, saveFilterUsage, saveUserVisitIfUnique } from '../util/userVisitHelpers.ts'
 import { isAdmin, isSuperuser } from '../util/validations.ts'
 import adminRouter from './admin.ts'
 import debugRouter from './debugRouter.ts'
@@ -156,6 +158,18 @@ router.post('/feedback', requireUser, async (req, res) => {
     email
   )
 
+  res.json({ status: 'success' })
+})
+
+router.post('/stats/course-click', requireUser, async (req, res) => {
+  const { courseId } = CoursePageClickSchema.parse(req.body)
+  await saveCoursePageClick(req.user as User, courseId)
+  res.json({ status: 'success' })
+})
+
+router.post('/stats/filter-usage', requireUser, async (req, res) => {
+  const { selections } = FilterUsageSchema.parse(req.body)
+  await saveFilterUsage(req.user as User, selections)
   res.json({ status: 'success' })
 })
 

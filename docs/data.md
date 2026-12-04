@@ -13,8 +13,11 @@ The recommendation engine depends on three main data sources:
 It also uses:
 
 - organisation links via `groupIds`
-- the spreadsheet `data/data.xlsx`
+- the recommendation code rows in the database
 - a few name-based heuristics
+
+Note that `customCodeUrns` is not read straight from the database row. Course tags are applied over
+it first — see [Course tags](#course-tags).
 
 ## Custom Code URNs
 
@@ -29,6 +32,10 @@ These URNs are inspected from `customCodeUrns`.
 - `kks-kor`
   - Replacement course.
   - Also used as part of Finnish challenge-course detection.
+- `kks-pre`
+  - Mentoring course.
+- `kks-muk`
+  - Challenge course (`Mukautettu`).
 - `kks-jou`
   - Flexible study mode.
 - `opintotarjonta:mooc`
@@ -56,6 +63,25 @@ These URNs are used to detect whether a course is specific to the user's organis
 | `H3456` | Logopedia | `kkt-log` |
 | `414` | Psykologia | `kkt-psy` |
 | `H55` | Farmasia | `kkt-far` |
+
+## Course tags
+
+The URNs above are what Sisu sends. They are not the last word: admins can add a URN to a
+realization that lacks it, or ignore one it has, from `/admin/course-tags`, without waiting for the
+data to be fixed upstream.
+
+A *tag key* is one of the short names in this file — `kks-val`, `kkt-mat`, `kks-jou` and so on. A
+tag row on a realization has a mode: `add` grants the key, `ignore` strips it. Keys can also be
+inherited from the course unit, so tagging a unit covers all of its realizations.
+
+`src/server/util/recommender.ts` resolves this before any detection runs: `resolveCurTags()` merges
+the keys already in `customCodeUrns`, the inherited keys and the added ones, drops every ignored
+key, and `tagsToCustomCodeUrns()` writes the result back into the realization's `customCodeUrns`.
+Both are in `src/common/courseTags.ts`. Everything downstream — the filters, organisation
+specificity, challenge detection — reads the tagged value and cannot tell the difference.
+
+Tags are versioned like filter configs: you work on a draft version and activate it to publish.
+The routes are in [endpoints.md](endpoints.md).
 
 ## Realisation Type URNs
 
@@ -136,33 +162,30 @@ Challenge detection depends on the user's effective language bucket.
 - custom URNs: `kks-kor`
 
 
-## Spreadsheet-Backed Course Codes
+## Database-Backed Course Codes
 
-Most organisation-language course codes are not hardcoded in TypeScript. They come from `data/data.xlsx`, which is loaded by `readOrganisationRecommendationData()`.
+Most organisation-language course codes are not hardcoded in TypeScript. They are rows in the database, read by `allRecommendationCodeRows()` (`src/server/util/dbActions/recommendationCodes.ts`) and edited at `/admin/recommendation-codes`. There was once a spreadsheet, `data/data.xlsx`; it is gone. `data/data.ts` is what it was converted into and is only used to seed the rows once, in `src/server/db/recommendationCodeSeeds.ts`.
 
-The spreadsheet is used to answer questions like:
+The rows answer questions like:
 
 - which course codes belong to a specific organisation?
 - which course codes belong to Finnish primary-language writing studies?
 - which course codes belong to Swedish secondary-language studies?
 
-### Language selection rules used against spreadsheet labels
+### Row shape and selection rules
 
-For the same language as the user's primary school language:
+Each row pairs one `courseCode` with the bucket it belongs to:
 
-- Finnish primary, spoken -> labels containing `Aidinkieli, suomi: puheviestinta`
-- Finnish primary, written -> labels containing `Aidinkieli, suomi: kirjoitusviestinta`
-- Finnish primary, written and spoken -> labels containing `Aidinkieli, suomi`
-- Swedish primary, spoken -> labels containing `Aidinkieli, ruotsi: puheviestinta`
-- Swedish primary, written -> labels containing `Aidinkieli, ruotsi: kirjoitusviestinta`
-- Swedish primary, written and spoken -> labels containing `Aidinkieli, ruotsi`
-- English primary -> labels containing `Englanti`
+| Column | Values | Meaning |
+|---|---|---|
+| `organisationCode` | `H50`, `H55`, … | The faculty the code is listed for |
+| `lang` | `fi`, `sv`, `en` | The language being studied |
+| `languageType` | `primary`, `secondary`, `NULL` | Whether this is the student's own school language; `NULL` matches either |
+| `primaryLanguageSpecification` | `spoken`, `written`, `NULL` | Which skill the code covers; `NULL` matches either |
 
-For a language different from the user's primary school language:
+`codesForAnswers()` in `src/server/util/organisationCourseRecommmendations.ts` filters on all four. `languageType` is derived by comparing `lang` to the student's school language, and a `writtenAndSpoken` answer matches both `spoken` and `written` rows.
 
-- Finnish secondary -> labels containing `Toinen kotimainen, suomi`
-- Swedish secondary -> labels containing `Toinen kotimainen, ruotsi`
-- English secondary -> labels containing `Englanti`
+The language buckets themselves are their own table, editable at `/admin/recommendation-languages`: a bucket carries a localized name (`Äidinkieli, suomi: puheviestintä`, `Toinen kotimainen, ruotsi`, `Englanti`, …) plus the `lang`, `languageType` and `primaryLanguageSpecification` that define it. The names are labels for admins; nothing matches on their text.
 
 ## Course-Code Patterns Used For Ranking
 

@@ -44,16 +44,16 @@ When several rows match, **the most specific wins**, on a fixed precedence: orga
 | org | lang | text |
 |---|---|---|
 | `NULL` | `NULL` | "Generic advice" |
-| `H50` | `NULL` | "Theology advice" |
-| `H50` | `sv` | "Theology, Swedish" |
+| `H10` | `NULL` | "Theology advice" |
+| `H10` | `sv` | "Theology, Swedish" |
 
-H50 + Swedish → "Theology, Swedish". H50 + Finnish → "Theology advice". H55 → "Generic advice".
+H10 + Swedish → "Theology, Swedish". H10 + Finnish → "Theology advice". H55 → "Generic advice".
 
 `resolveBackendLocales` in `src/server/util/backendLocales.ts` holds this logic as a pure function; `src/tests/backendLocales/` covers it.
 
 Two constraints worth knowing when you touch this:
 
-- The provider only sends `primaryLanguageSpecification` when that question was actually asked (`lang !== 'en' && lang === primaryLanguage`, the gate from `filterContext.tsx`). Otherwise a stale answer could match a row the student could never have keyed. `specificationCanBeMatched` in `src/common/validators.ts` is the shared predicate; the schema's `.refine` and the editor's disabled dropdown both use it, so a row that can never match is rejected at both ends.
+- The provider only sends `primaryLanguageSpecification` when that question was actually asked (`lang !== 'en' && lang === primaryLanguage`, the `shouldUsePrimaryLanguageSpecification` gate in `src/client/contexts/filter/useFilterAnswers.ts`). Otherwise a stale answer could match a row the student could never have keyed. `specificationCanBeMatched` in `src/common/validators.ts` is the shared predicate; the schema's `.refine` and the editor's disabled dropdown both use it, so a row that can never match is rejected at both ends.
 - An unanswered filter arrives as `''`, which matches only wildcards.
 
 ## Errors
