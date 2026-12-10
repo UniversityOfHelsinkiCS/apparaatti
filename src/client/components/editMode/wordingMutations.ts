@@ -1,4 +1,11 @@
-import { defaultVariant, describeConditions, type MatchConditions } from '../../../common/conditionMatching'
+import {
+  defaultVariant,
+  describeConditions,
+  isCatchAll,
+  type MatchConditions,
+  sameConditions,
+  type VariantQuery,
+} from '../../../common/conditionMatching'
 import type {
   FilterMutations,
   FilterTextChange,
@@ -31,6 +38,25 @@ export const describePickedTarget = (
   }
   const variant = filterVariants.find(candidate => candidate.name === picked.variantName)
   return variant ? describeFilterVariant(variant, labels.defaultLabel) : picked.variantName
+}
+
+export const conditionsFromQuery = (query: VariantQuery): MatchConditions => ({
+  organisationCode: query.organisationCode || null,
+  lang: query.lang || null,
+  primaryLanguage: query.primaryLanguage || null,
+  primaryLanguageSpecification: query.primaryLanguageSpecification || null,
+})
+
+export const currentTarget = (target: EditTarget): PickedTarget => {
+  const conditions = conditionsFromQuery(target.variantQuery)
+  if (isCatchAll(conditions)) {
+    return { mode: 'existing', variantName: target.variantName }
+  }
+  const existing = target.filterVariants.find(variant => sameConditions(variant, conditions))
+  if (existing) {
+    return { mode: 'existing', variantName: existing.name }
+  }
+  return { mode: 'new', conditions }
 }
 
 export const emptyLocalized: LocalizedText = { fi: '', sv: '', en: '' }

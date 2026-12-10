@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import BlackOutlinedButton from '../../common/BlackOutlinedButton.tsx'
+import { DIFF_ROW_SX } from './DiffLine.tsx'
 
 type FilterDiffRowFrameProps = {
   filterId: string
@@ -26,7 +27,7 @@ const FilterDiffRowFrame = ({
   const { t } = useTranslation()
 
   return (
-    <Stack spacing={0.5} sx={{ py: 1 }} data-testid="filter-diff-row">
+    <Stack spacing={0.5} sx={DIFF_ROW_SX} data-testid="filter-diff-row">
       <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
         <Typography variant="subtitle2">{filterId}</Typography>
         <Chip size="small" label={fieldLabel} />

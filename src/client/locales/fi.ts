@@ -349,6 +349,8 @@ export default {
       choice: {
         default: 'Yleinen oletusteksti',
         createNew: 'Luo uusi variantti',
+        current: '{{variant}} (muokattava variantti)',
+        currentNew: '{{variant}} (muokattava variantti, uusi)',
         continue: 'Jatka',
       },
       target: {

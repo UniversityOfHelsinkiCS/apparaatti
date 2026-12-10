@@ -349,6 +349,8 @@ export default {
       choice: {
         default: 'General default wording',
         createNew: 'Create a new variant',
+        current: '{{variant}} (variant being edited)',
+        currentNew: '{{variant}} (variant being edited, new)',
         continue: 'Continue',
       },
       target: {

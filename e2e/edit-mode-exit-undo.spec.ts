@@ -55,6 +55,8 @@ const stageSidebarText = async (page: Page, handleTestId: string, text: string) 
   await expect(editor).toBeVisible()
   const continueButton = editor.getByRole('button', { name: 'Jatka' })
   if (await continueButton.isVisible()) {
+    await editor.getByRole('combobox', { name: /Muokattava variantti/ }).click()
+    await page.getByRole('option', { name: /^Yleinen oletusteksti/ }).click()
     await continueButton.click()
   }
   await editor.getByRole('textbox', { name: 'Suomeksi' }).fill(text)

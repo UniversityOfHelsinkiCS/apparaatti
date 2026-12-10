@@ -8,6 +8,8 @@ const LINE_STYLE = {
   '+': { color: hy.textColor.success, backgroundColor: hy.bgColor.success, highlight: hy.bgColor.successActive },
 }
 
+export const DIFF_ROW_SX = { py: 1, borderTop: 1, borderColor: 'divider' }
+
 type DiffLineProps = { sign: '-' | '+'; label?: string; parts: WordDiffPart[] }
 
 export const DiffLine = ({ sign, label, parts }: DiffLineProps) => {

@@ -350,6 +350,8 @@ export default {
       choice: {
         default: 'Allmän standardtext',
         createNew: 'Skapa en ny variant',
+        current: '{{variant}} (variant som redigeras)',
+        currentNew: '{{variant}} (variant som redigeras, ny)',
         continue: 'Fortsätt',
       },
       target: {

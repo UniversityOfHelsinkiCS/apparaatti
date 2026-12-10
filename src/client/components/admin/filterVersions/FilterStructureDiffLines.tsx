@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { FilterPayloadDiff } from '../../../../common/types.ts'
 import BlackOutlinedButton from '../../common/BlackOutlinedButton.tsx'
-import { DiffLine } from './DiffLine.tsx'
+import { DIFF_ROW_SX, DiffLine } from './DiffLine.tsx'
 
 export type StructureDiffRow = {
   kind: 'addedVariant' | 'removedVariant' | 'addedOption' | 'removedOption'
@@ -42,6 +42,7 @@ const FilterStructureDiffLines = ({ diff, onDrop, dropDisabled = false }: Filter
             direction="row"
             spacing={1}
             alignItems="center"
+            sx={DIFF_ROW_SX}
             data-testid="filter-structure-diff-row"
           >
             <Box sx={{ flexGrow: 1 }}>

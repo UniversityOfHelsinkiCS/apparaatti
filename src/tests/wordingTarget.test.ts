@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  currentTarget,
   describePickedTarget,
   hasSharedFallback,
   textForVariant,
@@ -64,6 +65,30 @@ describe('describePickedTarget', () => {
 
   it('falls back to the variant name when the variant is unknown', () => {
     expect(describePickedTarget({ mode: 'existing', variantName: 'gone' }, variants, labels)).toBe('gone')
+  })
+})
+
+describe('currentTarget', () => {
+  it('picks the variant whose conditions equal the page answers', () => {
+    const variantQuery = {
+      organisationCode: 'H3456',
+      lang: 'sv',
+      primaryLanguage: 'fi',
+      primaryLanguageSpecification: '',
+    }
+    expect(currentTarget(target({ variantQuery }))).toEqual({ mode: 'existing', variantName: 'sv-fi-H3456' })
+  })
+
+  it('offers a new variant with the page answers when none matches exactly', () => {
+    expect(currentTarget(target())).toEqual({
+      mode: 'new',
+      conditions: { organisationCode: null, lang: 'sv', primaryLanguage: 'fi', primaryLanguageSpecification: null },
+    })
+  })
+
+  it('keeps the edited variant when the page answers are all empty', () => {
+    const variantQuery = { organisationCode: '', lang: '', primaryLanguage: '', primaryLanguageSpecification: '' }
+    expect(currentTarget(target({ variantQuery }))).toEqual({ mode: 'existing', variantName: 'default' })
   })
 })
 

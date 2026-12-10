@@ -152,6 +152,10 @@ test('the wording editor is a two-step modal: confirm the variant, then edit the
   // Step 1: confirm the variant; no text fields yet.
   const variantSelect = editor.getByRole('combobox', { name: /Muokattava variantti/ })
   await expect(variantSelect).toBeVisible()
+  await expect(variantSelect).toContainText('(muokattava variantti')
+  await variantSelect.click()
+  await expect(page.getByRole('option').first()).toContainText('(muokattava variantti')
+  await page.keyboard.press('Escape')
   await expect(editor.getByRole('textbox', { name: 'Suomeksi' })).toHaveCount(0)
 
   // Changing the variant keeps the modal open.
@@ -201,6 +205,8 @@ test('a hidden filter edits its short name on the default variant', async ({ pag
 
   const editor = page.getByTestId('wording-edit-dialog')
   await expect(editor).toBeVisible()
+  await editor.getByRole('combobox', { name: /Muokattava variantti/ }).click()
+  await page.getByRole('option', { name: /^Yleinen oletusteksti/ }).click()
   await editor.getByRole('button', { name: 'Jatka' }).click()
   await expect(editor.getByTestId('wording-edit-target')).toHaveText('Yleinen oletusteksti')
   await expect(editor.getByRole('textbox', { name: 'Suomeksi' })).toBeVisible()

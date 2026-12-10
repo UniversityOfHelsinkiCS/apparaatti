@@ -9,6 +9,7 @@ import { useFilterEditMode } from '../../contexts/filterEditModeContext'
 import useEditingPayload from './useEditingPayload'
 import VariantStep from './VariantStep'
 import {
+  currentTarget,
   describePickedTarget,
   hasOwnText,
   hasSharedFallback,
@@ -42,7 +43,8 @@ const WordingEditor = ({ target }: { target: EditTarget }) => {
   const { closeTarget, editingVersionId, notifyStaged } = useFilterEditMode()
   const isPerVariant = isVariantField(target.field)
   const [step, setStep] = useState<'variant' | 'text'>(isPerVariant ? 'variant' : 'text')
-  const [picked, setPicked] = useState<PickedTarget>({ mode: 'existing', variantName: target.variantName })
+  const current = currentTarget(target)
+  const [picked, setPicked] = useState<PickedTarget>(current)
   const [text, setText] = useState<LocalizedText>(target.current)
   const [isDirty, setIsDirty] = useState(false)
 
@@ -102,6 +104,7 @@ const WordingEditor = ({ target }: { target: EditTarget }) => {
           filterVariants={target.filterVariants}
           variantQuery={target.variantQuery}
           picked={picked}
+          current={current}
           hasUnsavedChanges={isDirty}
           onCancel={closeTarget}
           onContinue={confirmTarget}

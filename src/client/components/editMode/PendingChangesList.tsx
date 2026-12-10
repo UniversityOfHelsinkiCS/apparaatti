@@ -2,7 +2,7 @@ import { Box, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
 import type { FilterMutations } from '../../../common/types'
-import { DiffLine } from '../admin/filterVersions/DiffLine'
+import { DIFF_ROW_SX, DiffLine } from '../admin/filterVersions/DiffLine'
 import FilterDiffList from '../admin/filterVersions/FilterDiffList'
 import BlackOutlinedButton from '../common/BlackOutlinedButton'
 import { dropOrder, dropRename, dropSetting, dropStructureRow, dropText, type PendingReview } from './pendingReview'
@@ -28,7 +28,7 @@ const PendingChangesList = ({ review, batches, disabled, onDrop }: PendingChange
   const extraRows = review.renames.length + (review.orderChanged ? 1 : 0)
 
   const row = (testId: string, text: string, drop: () => void) => (
-    <Stack key={text} direction="row" spacing={1} alignItems="center" data-testid={testId}>
+    <Stack key={text} direction="row" spacing={1} alignItems="center" sx={DIFF_ROW_SX} data-testid={testId}>
       <Box sx={{ flexGrow: 1 }}>
         <DiffLine sign="+" parts={[{ text, kind: 'same' }]} />
       </Box>

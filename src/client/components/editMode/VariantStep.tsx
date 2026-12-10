@@ -2,7 +2,13 @@ import { Alert, Button, DialogActions, DialogContent, Stack } from '@mui/materia
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { defaultVariant, isCatchAll, type VariantQuery } from '../../../common/conditionMatching'
+import {
+  defaultVariant,
+  describeConditions,
+  isCatchAll,
+  sameConditions,
+  type VariantQuery,
+} from '../../../common/conditionMatching'
 import type { FilterVariant } from '../../../common/types'
 import type { ConditionDraft } from '../admin/backendLocaleEdit/backendLocaleUtils'
 import ConditionSelectors from '../admin/backendLocaleEdit/ConditionSelectors'
@@ -12,8 +18,36 @@ import { describeFilterVariant } from './changeVariant'
 import type { PickedTarget } from './wordingMutations'
 
 const NEW_VARIANT = '__new__'
+const CURRENT_NEW = '__current__'
 
-const selectionFrom = (picked: PickedTarget, filterVariants: FilterVariant[]): string => {
+type OptionLabels = {
+  defaultLabel: string
+  current: (variant: string) => string
+  currentNew: (variant: string) => string
+  createNew: string
+}
+
+const variantOptions = (filterVariants: FilterVariant[], current: PickedTarget, labels: OptionLabels) => {
+  const describe = (variant: FilterVariant) => describeFilterVariant(variant, labels.defaultLabel)
+  const isCurrent = (variant: FilterVariant) => current.mode === 'existing' && variant.name === current.variantName
+  const currentOptions =
+    current.mode === 'new'
+      ? [{ value: CURRENT_NEW, label: labels.currentNew(describeConditions(current.conditions)) }]
+      : filterVariants
+          .filter(isCurrent)
+          .map(variant => ({ value: variant.name, label: labels.current(describe(variant)) }))
+  const ordered = [...filterVariants.filter(isCatchAll), ...filterVariants.filter(variant => !isCatchAll(variant))]
+  const otherOptions = ordered
+    .filter(variant => !isCurrent(variant))
+    .map(variant => ({ value: variant.name, label: describe(variant) }))
+  const options = [...currentOptions, ...otherOptions, { value: NEW_VARIANT, label: labels.createNew }]
+  return options
+}
+
+const selectionFrom = (picked: PickedTarget, filterVariants: FilterVariant[], current: PickedTarget): string => {
+  if (picked.mode === 'new' && current.mode === 'new' && sameConditions(picked.conditions, current.conditions)) {
+    return CURRENT_NEW
+  }
   if (picked.mode === 'new') {
     return NEW_VARIANT
   }
@@ -35,6 +69,7 @@ type VariantStepProps = {
   filterVariants: FilterVariant[]
   variantQuery: VariantQuery
   picked: PickedTarget
+  current: PickedTarget
   hasUnsavedChanges: boolean
   onCancel: () => void
   onContinue: (picked: PickedTarget) => void
@@ -45,17 +80,28 @@ const VariantStep = ({
   filterVariants,
   variantQuery,
   picked,
+  current,
   hasUnsavedChanges,
   onCancel,
   onContinue,
 }: VariantStepProps) => {
   const { t } = useTranslation()
-  const [selected, setSelected] = useState(() => selectionFrom(picked, filterVariants))
+  const [selected, setSelected] = useState(() => selectionFrom(picked, filterVariants, current))
   const [draft, setDraft] = useState<ConditionDraft>(() => draftFrom(picked, variantQuery))
 
   const selectedVariant = filterVariants.find(variant => variant.name === selected)
+  const options = variantOptions(filterVariants, current, {
+    defaultLabel: t('v2:filterWordings.choice.default'),
+    current: variant => t('v2:filterWordings.choice.current', { variant }),
+    currentNew: variant => t('v2:filterWordings.choice.currentNew', { variant }),
+    createNew: t('v2:filterWordings.choice.createNew'),
+  })
 
   const continueWithSelection = () => {
+    if (selected === CURRENT_NEW && current.mode === 'new') {
+      onContinue(current)
+      return
+    }
     if (selected !== NEW_VARIANT) {
       onContinue({ mode: 'existing', variantName: selected })
       return
@@ -80,13 +126,7 @@ const VariantStep = ({
           <LabeledSelect
             label={t('v2:filterWordings.target.variant')}
             value={selected}
-            options={[
-              ...filterVariants.map(variant => ({
-                value: variant.name,
-                label: describeFilterVariant(variant, t('v2:filterWordings.choice.default')),
-              })),
-              { value: NEW_VARIANT, label: t('v2:filterWordings.choice.createNew') },
-            ]}
+            options={options}
             onChange={setSelected}
           />
 
