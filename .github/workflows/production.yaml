@@ -5,8 +5,69 @@ on:
     types: [published]
 
 jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install safe-chain
+        run: curl -fsSL https://github.com/AikidoSec/safe-chain/releases/latest/download/install-safe-chain.sh | sh -s -- --ci
+
+      - name: Verify safe-chain
+        run: npm safe-chain-verify --delay 7d
+
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      - name: Run lint
+        run: npm run lint:all
+
+      - name: Run tsc
+        run: npm run tsc
+
+      - name: Run tests
+        run: npm run test -- --run
+
+  e2e-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install safe-chain
+        run: curl -fsSL https://github.com/AikidoSec/safe-chain/releases/latest/download/install-safe-chain.sh | sh -s -- --ci
+
+      - name: Verify safe-chain
+        run: npm safe-chain-verify --delay 7d
+
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run e2e tests
+        run: npm run e2e
+
+      - name: Run axe accessibility scan
+        run: npm run axe:scan
+
   build-and-push:
     runs-on: ubuntu-latest
+    needs: [lint-and-test, e2e-tests]
 
     steps:
       - uses: actions/checkout@v5
