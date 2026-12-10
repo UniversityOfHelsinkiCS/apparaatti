@@ -1,5 +1,6 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
+import { applyPending } from './editModePending'
 import { expect, test } from './fixtures'
 
 const EDITING_VERSION_KEY = 'apparaatti-filter-wording-version'
@@ -91,8 +92,9 @@ test('a superuser can edit the wiring fields and the variant conditions', async 
   await expect(dialog.getByRole('button', { name: 'Poista variantti' }).first()).toBeDisabled()
 
   await dialog.getByRole('textbox', { name: 'Koordinaattiavain' }).fill('e2e-coordinate')
-  await dialog.getByRole('button', { name: 'Tallenna' }).click()
+  await dialog.getByRole('button', { name: 'Lisää muutoksiin' }).click()
   await expect(dialog).toBeHidden()
+  await applyPending(page)
 
   const payload = await (await request.get(`${SNAPSHOTS_PATH}/${snapshotId}`)).json()
   const config = payload.filters.find((filter: { id: string }) => filter.id === 'lang')
@@ -119,7 +121,7 @@ test('a regular admin sees the restricted fields read-only and no delete buttons
   await expect(dialog.getByRole('button', { name: 'Poista variantti' }).first()).toBeDisabled()
   await expect(dialog.getByRole('button', { name: 'Poista vaihtoehto' }).first()).toBeDisabled()
 
-  await dialog.getByRole('button', { name: 'Tallenna' }).click()
+  await dialog.getByRole('button', { name: 'Lisää muutoksiin' }).click()
   await expect(dialog).toBeHidden()
 
   await context.close()
@@ -128,24 +130,20 @@ test('a regular admin sees the restricted fields read-only and no delete buttons
 test('the mutate route refuses a destructive op from a regular admin', async ({ request, adminRequest }) => {
   const variantName = await firstVariantName(request)
 
+  const allowedBatch = {
+    wordings: [],
+    settings: [{ op: 'variantSkipped', filterId: 'lang', variantName, skipped: false }],
+  }
+  const forbiddenBatch = { wordings: [], settings: [{ op: 'deleteVariant', filterId: 'lang', variantName }] }
+
   const forbidden = await adminRequest.post(`${SNAPSHOTS_PATH}/${snapshotId}/mutate`, {
-    data: {
-      mutations: {
-        wordings: [],
-        settings: [{ op: 'deleteVariant', filterId: 'lang', variantName }],
-      },
-    },
+    data: { batches: [allowedBatch, forbiddenBatch] },
   })
   expect(forbidden.status()).toBe(403)
   expect((await forbidden.json()).restricted).toEqual(['deleteVariant'])
 
   const allowed = await adminRequest.post(`${SNAPSHOTS_PATH}/${snapshotId}/mutate`, {
-    data: {
-      mutations: {
-        wordings: [],
-        settings: [{ op: 'variantSkipped', filterId: 'lang', variantName, skipped: false }],
-      },
-    },
+    data: { batches: [allowedBatch] },
   })
   expect(allowed.status()).toBe(200)
 })
@@ -173,8 +171,9 @@ test('the info-only filter body is editable and saves to extraInfo', async ({ pa
   const finnish = editor.getByRole('textbox', { name: 'Suomeksi' })
   await expect(finnish).toBeVisible()
   await finnish.fill('Muokattu lisatieto')
-  await editor.getByRole('button', { name: 'Tallenna' }).click()
+  await editor.getByRole('button', { name: 'Lisää muutoksiin' }).click()
   await expect(editor).toBeHidden()
+  await applyPending(page)
 
   const payload = await (await request.get(`${SNAPSHOTS_PATH}/${snapshotId}`)).json()
   const config = payload.filters.find((filter: { id: string }) => filter.id === 'previusly-done-lang')
@@ -206,11 +205,14 @@ test('the gear texts tab lists the filter texts and edits them through the wordi
   await page.getByRole('option', { name: 'Yleinen oletusteksti', exact: true }).click()
   await editor.getByRole('button', { name: 'Jatka' }).click()
   await editor.getByRole('textbox', { name: 'Suomeksi' }).fill('Gear-lisatieto e2e')
-  await editor.getByRole('button', { name: 'Tallenna' }).click()
+  await editor.getByRole('button', { name: 'Lisää muutoksiin' }).click()
   await expect(editor).toBeHidden()
 
   await expect(dialog).toBeVisible()
   await expect(dialog.getByTestId('filter-text-row-lang-explanation')).toContainText('Gear-lisatieto e2e')
+  await dialog.getByRole('button', { name: 'Peruuta' }).click()
+  await expect(dialog).toBeHidden()
+  await applyPending(page)
 
   const payload = await (await request.get(`${SNAPSHOTS_PATH}/${snapshotId}`)).json()
   const config = payload.filters.find((filter: { id: string }) => filter.id === 'lang')
@@ -229,8 +231,9 @@ test('the gear can hide the yes-answer extra info for one variant', async ({ pag
   const toggle = dialog.getByRole('switch', { name: 'Piilota kyllä-vastauksen lisätieto' }).first()
   await expect(toggle).not.toBeChecked()
   await toggle.check()
-  await dialog.getByRole('button', { name: 'Tallenna' }).click()
+  await dialog.getByRole('button', { name: 'Lisää muutoksiin' }).click()
   await expect(dialog).toBeHidden()
+  await applyPending(page)
 
   const payload = await (await request.get(`${SNAPSHOTS_PATH}/${snapshotId}`)).json()
   const config = payload.filters.find((filter: { id: string }) => filter.id === 'lang')
@@ -256,20 +259,25 @@ test('the overview list toggles welcome modal and sidebar visibility', async ({ 
   const welcomeWasChecked = await welcome.isChecked()
   const sidebarWasChecked = await sidebar.isChecked()
 
-  await welcome.click()
-  await expect(welcome).toBeChecked({ checked: !welcomeWasChecked })
-  await sidebar.click()
-  await expect(sidebar).toBeChecked({ checked: !sidebarWasChecked })
+  const toggleBoth = async () => {
+    await page.getByRole('button', { name: 'Avaa suodattimien yleisnäkymä' }).click()
+    await welcome.click()
+    await sidebar.click()
+    await overview.getByRole('button', { name: 'Sulje' }).click()
+    await expect(overview).toBeHidden()
+    await applyPending(page)
+  }
+
+  await page.keyboard.press('Escape')
+  await expect(overview).toBeHidden()
+  await toggleBoth()
 
   const payload = await (await request.get(`${SNAPSHOTS_PATH}/${snapshotId}`)).json()
   const config = payload.filters.find((filter: { id: string }) => filter.id === 'primary-language')
   expect(config.showInWelcomeModal).toBe(!welcomeWasChecked)
   expect(config.hideInFilterSidebar).toBe(sidebarWasChecked)
 
-  await welcome.click()
-  await expect(welcome).toBeChecked({ checked: welcomeWasChecked })
-  await sidebar.click()
-  await expect(sidebar).toBeChecked({ checked: sidebarWasChecked })
+  await toggleBoth()
 
   const restored = await (await request.get(`${SNAPSHOTS_PATH}/${snapshotId}`)).json()
   const restoredConfig = restored.filters.find((filter: { id: string }) => filter.id === 'primary-language')

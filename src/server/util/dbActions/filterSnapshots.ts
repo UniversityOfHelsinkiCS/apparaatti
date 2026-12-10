@@ -51,7 +51,7 @@ export async function createFilterSnapshotFromPayload(
   return created.toJSON() as FilterSnapshotMeta
 }
 
-export async function applyMutationsToSnapshot(id: number, mutations: FilterMutations): Promise<boolean> {
+export async function applyMutationsToSnapshot(id: number, batches: FilterMutations[]): Promise<boolean> {
   return await sequelize.transaction(async transaction => {
     const row = await FilterSnapshot.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE })
     if (!row) return false
@@ -59,7 +59,8 @@ export async function applyMutationsToSnapshot(id: number, mutations: FilterMuta
     const payload = (row.get('payload') as FilterSnapshotPayload) ?? null
     if (!payload) return false
 
-    await row.update({ payload: mergeFilterMutations(payload, mutations), isActive: false } as any, { transaction })
+    const merged = batches.reduce(mergeFilterMutations, payload)
+    await row.update({ payload: merged, isActive: false } as any, { transaction })
     return true
   })
 }

@@ -1,13 +1,12 @@
 import { Dialog, DialogTitle } from '@mui/material'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isCatchAll } from '../../../common/conditionMatching'
+import { isCatchAll, sameConditions } from '../../../common/conditionMatching'
 import type { Language, LocalizedText } from '../../../common/types'
 import type { EditTarget } from '../../contexts/filterEditModeContext'
 import { useFilterEditMode } from '../../contexts/filterEditModeContext'
-import { invalidateFilterVersionQueries, mutateFilterSnapshot } from '../admin/filterVersions/filterSnapshotApi'
+import useEditingPayload from './useEditingPayload'
 import VariantStep from './VariantStep'
 import {
   describePickedTarget,
@@ -23,7 +22,15 @@ import {
 } from './wordingMutations'
 import WordingTextForm from './WordingTextForm'
 
-const sameTarget = (a: PickedTarget, b: PickedTarget) => JSON.stringify(a) === JSON.stringify(b)
+const sameTarget = (a: PickedTarget, b: PickedTarget) => {
+  if (a.mode === 'existing' && b.mode === 'existing') {
+    return a.variantName === b.variantName
+  }
+  if (a.mode === 'new' && b.mode === 'new') {
+    return sameConditions(a.conditions, b.conditions)
+  }
+  return false
+}
 
 /**
  * The wording editor wizard, in one modal:
@@ -32,27 +39,20 @@ const sameTarget = (a: PickedTarget, b: PickedTarget) => JSON.stringify(a) === J
  */
 const WordingEditor = ({ target }: { target: EditTarget }) => {
   const { t } = useTranslation()
-  const queryClient = useQueryClient()
-  const { closeTarget, editingVersionId, notifySaved } = useFilterEditMode()
+  const { closeTarget, editingVersionId, notifyStaged } = useFilterEditMode()
   const isPerVariant = isVariantField(target.field)
   const [step, setStep] = useState<'variant' | 'text'>(isPerVariant ? 'variant' : 'text')
   const [picked, setPicked] = useState<PickedTarget>({ mode: 'existing', variantName: target.variantName })
   const [text, setText] = useState<LocalizedText>(target.current)
   const [isDirty, setIsDirty] = useState(false)
 
-  const save = useMutation({
-    mutationFn: async (payload: LocalizedText | null) => {
-      if (editingVersionId === null) {
-        return
-      }
-      await mutateFilterSnapshot(editingVersionId, wordingMutations(target, payload, picked))
-    },
-    onSuccess: async () => {
-      await invalidateFilterVersionQueries(queryClient)
-      notifySaved(target.field)
-      closeTarget()
-    },
-  })
+  const { stage } = useEditingPayload(editingVersionId)
+
+  const save = (next: LocalizedText | null) => {
+    stage(wordingMutations(target, next, picked))
+    notifyStaged()
+    closeTarget()
+  }
 
   const textForPicked = (next: PickedTarget): LocalizedText => {
     if (next.mode === 'new') {
@@ -114,13 +114,11 @@ const WordingEditor = ({ target }: { target: EditTarget }) => {
           text={text}
           onChangeText={changeText}
           showDefaultWarning={isPerVariant && pickedVariant !== undefined && isCatchAll(pickedVariant)}
-          isSaving={save.isPending}
-          saveFailed={save.isError}
           saveDisabled={blocked}
           blankWarning={blocked ? t('v2:filterWordings.popover.shortNameRequired') : undefined}
-          onUseShared={canClear ? () => save.mutate(null) : undefined}
+          onUseShared={canClear ? () => save(null) : undefined}
           onCancel={closeTarget}
-          onSave={() => save.mutate(text)}
+          onSave={() => save(text)}
         />
       )}
     </Dialog>

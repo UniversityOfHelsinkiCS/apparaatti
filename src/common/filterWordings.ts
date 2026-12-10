@@ -1,5 +1,6 @@
 import type {
   FilterConfig,
+  FilterLevelSettingField,
   FilterMutations,
   FilterOption,
   FilterOptionSettings,
@@ -11,6 +12,8 @@ import type {
   FilterVariant,
   FilterWordingMutation,
   LocalizedText,
+  OptionSettingField,
+  VariantSettingField,
 } from './types.ts'
 
 export const emptyFilterMutations: FilterMutations = { wordings: [], settings: [] }
@@ -199,6 +202,9 @@ export function mergeFilterMutations(base: FilterSnapshotPayload, mutations: Fil
   return { exportedAt: new Date().toISOString(), filters }
 }
 
+export const enabledFiltersInOrder = (payload: FilterSnapshotPayload): FilterConfig[] =>
+  payload.filters.filter(config => config.enabled).sort((a, b) => a.displayOrder - b.displayOrder)
+
 const sameText = (a: LocalizedText | null | undefined, b: LocalizedText | null | undefined): boolean => {
   if (!a && !b) {
     return true
@@ -212,6 +218,11 @@ const sameText = (a: LocalizedText | null | undefined, b: LocalizedText | null |
 const optionById = (options: FilterOption[] | undefined, id: string): FilterOption | undefined =>
   (options ?? []).find(option => option.id === id)
 
+type SettingValue = string | number | boolean | null | undefined
+
+const describeValue = (value: SettingValue): string | null =>
+  value === null || value === undefined ? null : String(value)
+
 export function diffFilterPayloads(from: FilterSnapshotPayload, to: FilterSnapshotPayload): FilterPayloadDiff {
   const addedVariants: FilterPayloadDiff['addedVariants'] = []
   const removedVariants: FilterPayloadDiff['removedVariants'] = []
@@ -220,23 +231,47 @@ export function diffFilterPayloads(from: FilterSnapshotPayload, to: FilterSnapsh
   const changedTexts: FilterTextChange[] = []
   const changedSettings: FilterSettingChange[] = []
 
-  const describeValue = (value: string | number | boolean | null | undefined): string | null =>
-    value === null || value === undefined ? null : String(value)
-
-  const setting = (
-    filterId: string,
-    variantName: string | null,
-    optionId: string | null,
-    field: string,
-    before: string | number | boolean | null | undefined,
-    after: string | number | boolean | null | undefined
-  ) => {
-    const from = describeValue(before)
-    const to = describeValue(after)
-    if (from === to) {
-      return
+  const pushSetting = (change: FilterSettingChange) => {
+    if (change.from !== change.to) {
+      changedSettings.push(change)
     }
-    changedSettings.push({ filterId, variantName, optionId, field, from, to })
+  }
+
+  const filterSetting = (
+    filterId: string,
+    field: FilterLevelSettingField,
+    before: SettingValue,
+    after: SettingValue
+  ) => {
+    pushSetting({
+      filterId,
+      variantName: null,
+      optionId: null,
+      field,
+      from: describeValue(before),
+      to: describeValue(after),
+    })
+  }
+
+  const variantSetting = (
+    filterId: string,
+    variantName: string,
+    field: VariantSettingField,
+    before: SettingValue,
+    after: SettingValue
+  ) => {
+    pushSetting({ filterId, variantName, optionId: null, field, from: describeValue(before), to: describeValue(after) })
+  }
+
+  const optionSetting = (
+    filterId: string,
+    variantName: string,
+    optionId: string,
+    field: OptionSettingField,
+    before: SettingValue,
+    after: SettingValue
+  ) => {
+    pushSetting({ filterId, variantName, optionId, field, from: describeValue(before), to: describeValue(after) })
   }
 
   const change = (
@@ -253,6 +288,106 @@ export function diffFilterPayloads(from: FilterSnapshotPayload, to: FilterSnapsh
     changedTexts.push({ filterId, variantName, field, optionId, from: before ?? null, to: after ?? null })
   }
 
+  const diffFilterLevel = (previous: FilterConfig, config: FilterConfig) => {
+    change(config.id, null, 'shortName', null, previous.shortName, config.shortName)
+    change(config.id, null, 'extraInfo', null, previous.extraInfo, config.extraInfo)
+    change(config.id, null, 'filterExplanation', null, previous.explanation, config.explanation)
+    filterSetting(config.id, 'enabled', previous.enabled, config.enabled)
+    filterSetting(config.id, 'displayOrder', previous.displayOrder, config.displayOrder)
+    filterSetting(config.id, 'mandatory', previous.mandatory, config.mandatory)
+    filterSetting(config.id, 'showInWelcomeModal', previous.showInWelcomeModal, config.showInWelcomeModal)
+    filterSetting(config.id, 'hideInFilterSidebar', previous.hideInFilterSidebar, config.hideInFilterSidebar)
+    filterSetting(
+      config.id,
+      'hideInCurrentFiltersDisplay',
+      previous.hideInCurrentFiltersDisplay,
+      config.hideInCurrentFiltersDisplay
+    )
+    filterSetting(
+      config.id,
+      'hideInRecommendationReasons',
+      previous.hideInRecommendationReasons,
+      config.hideInRecommendationReasons
+    )
+    filterSetting(config.id, 'displayType', previous.displayType, config.displayType)
+    filterSetting(config.id, 'parentFilterId', previous.parentFilterId, config.parentFilterId)
+    filterSetting(config.id, 'coordinateKey', previous.coordinateKey, config.coordinateKey)
+  }
+
+  const diffOptions = (filterId: string, previousVariant: FilterVariant, variant: FilterVariant) => {
+    for (const option of variant.options ?? []) {
+      const previousOption = optionById(previousVariant.options, option.id)
+      if (!previousOption) {
+        addedOptions.push({ filterId, variantName: variant.name, optionId: option.id })
+        continue
+      }
+      change(filterId, variant.name, 'option', option.id, previousOption.name, option.name)
+      optionSetting(
+        filterId,
+        variant.name,
+        option.id,
+        'valueOverride',
+        previousOption.valueOverride,
+        option.valueOverride
+      )
+      optionSetting(
+        filterId,
+        variant.name,
+        option.id,
+        'selectedByDefault',
+        previousOption.selectedByDefault ?? false,
+        option.selectedByDefault ?? false
+      )
+    }
+  }
+
+  const diffVariant = (filterId: string, previousVariant: FilterVariant, variant: FilterVariant) => {
+    change(filterId, variant.name, 'question', null, previousVariant.question, variant.question)
+    change(filterId, variant.name, 'explanation', null, previousVariant.explanation, variant.explanation)
+    change(filterId, variant.name, 'variantShortName', null, previousVariant.shortName, variant.shortName)
+    change(filterId, variant.name, 'variantExtraInfo', null, previousVariant.extraInfo, variant.extraInfo)
+    variantSetting(filterId, variant.name, 'skipped', previousVariant.skipped ?? false, variant.skipped ?? false)
+    variantSetting(
+      filterId,
+      variant.name,
+      'extraInfoDisabled',
+      previousVariant.extraInfoDisabled ?? false,
+      variant.extraInfoDisabled ?? false
+    )
+    variantSetting(
+      filterId,
+      variant.name,
+      'organisationCode',
+      previousVariant.organisationCode,
+      variant.organisationCode
+    )
+    variantSetting(filterId, variant.name, 'lang', previousVariant.lang, variant.lang)
+    variantSetting(filterId, variant.name, 'primaryLanguage', previousVariant.primaryLanguage, variant.primaryLanguage)
+    variantSetting(
+      filterId,
+      variant.name,
+      'primaryLanguageSpecification',
+      previousVariant.primaryLanguageSpecification,
+      variant.primaryLanguageSpecification
+    )
+    diffOptions(filterId, previousVariant, variant)
+  }
+
+  const diffRemoved = (previous: FilterConfig, config: FilterConfig) => {
+    for (const previousVariant of previous.variants) {
+      const current = config.variants.find(candidate => candidate.name === previousVariant.name)
+      if (!current) {
+        removedVariants.push({ filterId: config.id, variantName: previousVariant.name })
+        continue
+      }
+      for (const option of previousVariant.options ?? []) {
+        if (!optionById(current.options, option.id)) {
+          removedOptions.push({ filterId: config.id, variantName: previousVariant.name, optionId: option.id })
+        }
+      }
+    }
+  }
+
   const fromById = new Map(from.filters.map(config => [config.id, config]))
 
   for (const config of to.filters) {
@@ -260,115 +395,16 @@ export function diffFilterPayloads(from: FilterSnapshotPayload, to: FilterSnapsh
     if (!previous) {
       continue
     }
-
-    change(config.id, null, 'shortName', null, previous.shortName, config.shortName)
-    change(config.id, null, 'extraInfo', null, previous.extraInfo, config.extraInfo)
-    change(config.id, null, 'filterExplanation', null, previous.explanation, config.explanation)
-
-    setting(config.id, null, null, 'enabled', previous.enabled, config.enabled)
-    setting(config.id, null, null, 'displayOrder', previous.displayOrder, config.displayOrder)
-    setting(config.id, null, null, 'mandatory', previous.mandatory, config.mandatory)
-    setting(config.id, null, null, 'showInWelcomeModal', previous.showInWelcomeModal, config.showInWelcomeModal)
-    setting(config.id, null, null, 'hideInFilterSidebar', previous.hideInFilterSidebar, config.hideInFilterSidebar)
-    setting(
-      config.id,
-      null,
-      null,
-      'hideInCurrentFiltersDisplay',
-      previous.hideInCurrentFiltersDisplay,
-      config.hideInCurrentFiltersDisplay
-    )
-    setting(
-      config.id,
-      null,
-      null,
-      'hideInRecommendationReasons',
-      previous.hideInRecommendationReasons,
-      config.hideInRecommendationReasons
-    )
-    setting(config.id, null, null, 'displayType', previous.displayType, config.displayType)
-    setting(config.id, null, null, 'parentFilterId', previous.parentFilterId, config.parentFilterId)
-    setting(config.id, null, null, 'coordinateKey', previous.coordinateKey, config.coordinateKey)
-
+    diffFilterLevel(previous, config)
     for (const variant of config.variants) {
       const previousVariant = previous.variants.find(candidate => candidate.name === variant.name)
       if (!previousVariant) {
         addedVariants.push({ filterId: config.id, variantName: variant.name })
         continue
       }
-
-      change(config.id, variant.name, 'question', null, previousVariant.question, variant.question)
-      change(config.id, variant.name, 'explanation', null, previousVariant.explanation, variant.explanation)
-      change(config.id, variant.name, 'variantShortName', null, previousVariant.shortName, variant.shortName)
-      change(config.id, variant.name, 'variantExtraInfo', null, previousVariant.extraInfo, variant.extraInfo)
-
-      setting(config.id, variant.name, null, 'skipped', previousVariant.skipped ?? false, variant.skipped ?? false)
-      setting(
-        config.id,
-        variant.name,
-        null,
-        'extraInfoDisabled',
-        previousVariant.extraInfoDisabled ?? false,
-        variant.extraInfoDisabled ?? false
-      )
-      setting(
-        config.id,
-        variant.name,
-        null,
-        'organisationCode',
-        previousVariant.organisationCode,
-        variant.organisationCode
-      )
-      setting(config.id, variant.name, null, 'lang', previousVariant.lang, variant.lang)
-      setting(
-        config.id,
-        variant.name,
-        null,
-        'primaryLanguage',
-        previousVariant.primaryLanguage,
-        variant.primaryLanguage
-      )
-      setting(
-        config.id,
-        variant.name,
-        null,
-        'primaryLanguageSpecification',
-        previousVariant.primaryLanguageSpecification,
-        variant.primaryLanguageSpecification
-      )
-
-      for (const option of variant.options ?? []) {
-        const previousOption = optionById(previousVariant.options, option.id)
-        if (!previousOption) {
-          addedOptions.push({ filterId: config.id, variantName: variant.name, optionId: option.id })
-          continue
-        }
-        change(config.id, variant.name, 'option', option.id, previousOption.name, option.name)
-        setting(config.id, variant.name, option.id, 'valueOverride', previousOption.valueOverride, option.valueOverride)
-        setting(
-          config.id,
-          variant.name,
-          option.id,
-          'selectedByDefault',
-          previousOption.selectedByDefault ?? false,
-          option.selectedByDefault ?? false
-        )
-      }
+      diffVariant(config.id, previousVariant, variant)
     }
-
-    for (const previousVariant of previous.variants) {
-      const current = config.variants.find(candidate => candidate.name === previousVariant.name)
-      if (!current) {
-        removedVariants.push({ filterId: config.id, variantName: previousVariant.name })
-        continue
-      }
-
-      for (const option of previousVariant.options ?? []) {
-        if (!optionById(current.options, option.id)) {
-          removedOptions.push({ filterId: config.id, variantName: previousVariant.name, optionId: option.id })
-        }
-      }
-    }
+    diffRemoved(previous, config)
   }
 
   return { addedVariants, removedVariants, addedOptions, removedOptions, changedTexts, changedSettings }

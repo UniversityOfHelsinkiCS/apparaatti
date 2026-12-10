@@ -1,11 +1,14 @@
-import type { MatchConditions } from '../../../common/conditionMatching'
+import { type MatchConditions, sameConditions } from '../../../common/conditionMatching'
 import type {
   FilterMutations,
   FilterOptionSettings,
   FilterSettingsMutation,
   FilterSettingsPatch,
+  FilterVariant,
   LocalizedText,
 } from '../../../common/types'
+import type { ConditionDraft } from '../admin/backendLocaleEdit/backendLocaleUtils'
+import type { VariantDraft } from './FilterVariantSettingsRow'
 
 export type OptionChange =
   | { kind: 'settings'; variantName: string; optionId: string; settings: FilterOptionSettings }
@@ -20,6 +23,52 @@ export type VariantChange = {
   newName: string | null
   deleted: boolean
 }
+
+export type AddedOption = { optionId: string; name: LocalizedText }
+
+const toConditions = (draft: ConditionDraft): MatchConditions => ({
+  organisationCode: draft.organisationCode || null,
+  lang: draft.lang || null,
+  primaryLanguage: draft.primaryLanguage || null,
+  primaryLanguageSpecification: draft.primaryLanguageSpecification || null,
+})
+
+export const optionChanges = (
+  variantName: string,
+  added: AddedOption[],
+  drafts: Record<string, FilterOptionSettings>,
+  deleted: string[]
+): OptionChange[] => {
+  const changes: OptionChange[] = []
+  for (const option of added) {
+    changes.push({ kind: 'add', variantName, optionId: option.optionId, name: option.name })
+  }
+  for (const [optionId, settings] of Object.entries(drafts)) {
+    if (!deleted.includes(optionId)) {
+      changes.push({ kind: 'settings', variantName, optionId, settings })
+    }
+  }
+  for (const optionId of deleted) {
+    changes.push({ kind: 'delete', variantName, optionId })
+  }
+  return changes
+}
+
+export const variantChanges = (variants: FilterVariant[], drafts: Record<string, VariantDraft>): VariantChange[] =>
+  variants.map(variant => {
+    const draft = drafts[variant.name]
+    const conditions = toConditions(draft.conditions)
+    const change: VariantChange = {
+      variantName: variant.name,
+      conditions: sameConditions(conditions, variant) ? null : conditions,
+      skipped: draft.skipped === (variant.skipped ?? false) ? null : draft.skipped,
+      extraInfoDisabled:
+        draft.extraInfoDisabled === (variant.extraInfoDisabled ?? false) ? null : draft.extraInfoDisabled,
+      newName: draft.name === variant.name ? null : draft.name,
+      deleted: draft.deleted,
+    }
+    return change
+  })
 
 export const FILTER_FLAGS = [
   'enabled',
@@ -38,7 +87,10 @@ export const settingsMutations = (
   options: OptionChange[],
   variants: VariantChange[]
 ): FilterMutations => {
-  const ops: FilterSettingsMutation[] = [{ op: 'filterSettings', filterId, settings }]
+  const ops: FilterSettingsMutation[] = []
+  if (Object.keys(settings).length > 0) {
+    ops.push({ op: 'filterSettings', filterId, settings })
+  }
 
   const pushOption = (change: OptionChange) => {
     if (change.kind === 'add') {

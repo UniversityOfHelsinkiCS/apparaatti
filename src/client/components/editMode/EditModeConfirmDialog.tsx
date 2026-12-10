@@ -28,10 +28,10 @@ const EditModeConfirmDialog = ({
       <Typography variant="body2">{description}</Typography>
     </DialogContent>
     <DialogActions>
-      <BlackOutlinedButton type="button" onClick={onClose}>
+      <BlackOutlinedButton type="button" onClick={onClose} disabled={!open}>
         {cancelLabel}
       </BlackOutlinedButton>
-      <BlackContainedButton type="button" onClick={onConfirm}>
+      <BlackContainedButton type="button" onClick={onConfirm} disabled={!open}>
         {confirmLabel}
       </BlackContainedButton>
     </DialogActions>

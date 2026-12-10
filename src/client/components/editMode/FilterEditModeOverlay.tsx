@@ -3,39 +3,44 @@ import { useEffect, useState } from 'react'
 import type { FilterSnapshotMeta } from '../../../common/types'
 import { useFilterEditMode } from '../../contexts/filterEditModeContext'
 import useApi from '../../util/useApi'
-import { fetchFilterSnapshotPayload } from '../admin/filterVersions/filterSnapshotApi'
-import {
-  readEditingBaseline,
-  readVariantPickPending,
-  storeEditingBaseline,
-  storeVariantPickPending,
-} from '../admin/filterVersions/filterVersionState'
+import { readVariantPickPending, storeVariantPickPending } from '../admin/filterVersions/filterVersionState'
+import { readPendingVersion } from '../admin/filterVersions/pendingFilterEdits'
 import ChangeVariantDialog from './ChangeVariantDialog'
+import EditModeLeaveDialog from './EditModeLeaveDialog'
 import EditModePanel from './EditModePanel'
 import EditModeSavedSnackbar from './EditModeSavedSnackbar'
-import ExitEditModeDialog from './ExitEditModeDialog'
 import FilterOverviewDialog from './FilterOverviewDialog'
+import PendingChangesDialog from './PendingChangesDialog'
+import useOtherEditors from './useOtherEditors'
+import usePendingChanges from './usePendingChanges'
 import WordingEditDialog from './WordingEditDialog'
 
+type OpenDialog = 'overview' | 'review' | 'exit' | null
+
 const FilterEditModeOverlay = () => {
-  const { isEditMode, editingVersionId, exitEditMode } = useFilterEditMode()
-  const [isHiddenOpen, setIsHiddenOpen] = useState(false)
-  const [isExitOpen, setIsExitOpen] = useState(false)
+  const { isEditMode, editingVersionId, exitEditMode, requestLeave } = useFilterEditMode()
+  const [openDialog, setOpenDialog] = useState<OpenDialog>(null)
   const [isPickOpen, setIsPickOpen] = useState(readVariantPickPending)
   const { data: snapshots } = useApi<FilterSnapshotMeta[]>(
     'filter-snapshots',
     '/api/admin/filter-config/snapshots',
     'GET'
   )
+  const otherEditors = useOtherEditors(editingVersionId)
+  const { count } = usePendingChanges(editingVersionId)
 
   useEffect(() => {
-    if (editingVersionId === null || readEditingBaseline(editingVersionId)) {
+    if (!isEditMode) {
       return
     }
-    void fetchFilterSnapshotPayload(editingVersionId).then(payload =>
-      storeEditingBaseline({ versionId: editingVersionId, payload })
-    )
-  }, [editingVersionId])
+    const warn = (event: BeforeUnloadEvent) => {
+      if (readPendingVersion() !== null) {
+        event.preventDefault()
+      }
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [isEditMode])
 
   if (!isEditMode) {
     return null
@@ -43,24 +48,39 @@ const FilterEditModeOverlay = () => {
 
   const versionName =
     (snapshots ?? []).find(snapshot => snapshot.id === editingVersionId)?.name ?? String(editingVersionId)
+  const closeDialog = () => setOpenDialog(null)
+  const exit = () => {
+    closeDialog()
+    exitEditMode()
+  }
 
   return (
     <>
       <EditModePanel
         versionName={versionName}
-        onOpenHiddenWordings={() => setIsHiddenOpen(true)}
-        onExit={() => setIsExitOpen(true)}
+        otherEditors={otherEditors}
+        pendingCount={count}
+        onOpenHiddenWordings={() => setOpenDialog('overview')}
+        onApply={() => setOpenDialog('review')}
+        onExit={() => setOpenDialog('exit')}
+        onBackToAdmin={() => requestLeave(() => window.location.assign('/admin'))}
       />
-      <FilterOverviewDialog open={isHiddenOpen} onClose={() => setIsHiddenOpen(false)} />
-      <ExitEditModeDialog
-        open={isExitOpen}
+      <FilterOverviewDialog open={openDialog === 'overview'} onClose={closeDialog} />
+      <PendingChangesDialog
+        open={openDialog === 'review'}
+        mode="review"
         versionId={editingVersionId}
         versionName={versionName}
-        onClose={() => setIsExitOpen(false)}
-        onConfirm={() => {
-          setIsExitOpen(false)
-          exitEditMode()
-        }}
+        onClose={closeDialog}
+        onExit={exit}
+      />
+      <PendingChangesDialog
+        open={openDialog === 'exit'}
+        mode="exit"
+        versionId={editingVersionId}
+        versionName={versionName}
+        onClose={closeDialog}
+        onExit={exit}
       />
       {isPickOpen && (
         <ChangeVariantDialog
@@ -72,6 +92,7 @@ const FilterEditModeOverlay = () => {
         />
       )}
       <EditModeSavedSnackbar />
+      <EditModeLeaveDialog pendingCount={count} />
       <WordingEditDialog />
     </>
   )

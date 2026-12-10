@@ -1,46 +1,21 @@
 import { Alert, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
-import type {
-  FilterConfig,
-  FilterOption,
-  FilterOptionSettings,
-  FilterSettingsPatch,
-  FilterVariant,
-} from '../../../common/types'
+import type { FilterConfig, FilterOption, FilterVariant } from '../../../common/types'
 import { useFilterEditMode } from '../../contexts/filterEditModeContext'
 import FilterOptionStructureRow from './FilterOptionStructureRow'
-import type { VariantDraft } from './FilterVariantSettingsRow'
 import FilterVariantsSection from './FilterVariantsSection'
 import FilterWiringFields from './FilterWiringFields'
+import type { FilterSettingsDraft } from './useFilterSettingsDraft'
 
 type FilterStructureSettingsTabProps = {
   filter: FilterConfig
-  patch: FilterSettingsPatch
-  onPatch: (next: (current: FilterSettingsPatch) => FilterSettingsPatch) => void
   variant: FilterVariant
   options: FilterOption[]
-  optionDrafts: Record<string, FilterOptionSettings>
-  deletedOptions: string[]
-  variantDrafts: Record<string, VariantDraft>
-  onVariantChange: (variant: FilterVariant, change: Partial<VariantDraft>) => void
-  onOptionChange: (option: FilterOption, change: Partial<FilterOptionSettings>) => void
-  onToggleDeletedOption: (option: FilterOption) => void
+  draft: FilterSettingsDraft
 }
 
-const FilterStructureSettingsTab = ({
-  filter,
-  patch,
-  onPatch,
-  variant,
-  options,
-  optionDrafts,
-  deletedOptions,
-  variantDrafts,
-  onVariantChange,
-  onOptionChange,
-  onToggleDeletedOption,
-}: FilterStructureSettingsTabProps) => {
+const FilterStructureSettingsTab = ({ filter, variant, options, draft }: FilterStructureSettingsTabProps) => {
   const { t } = useTranslation()
   const { isSuperuser } = useFilterEditMode()
 
@@ -53,14 +28,14 @@ const FilterStructureSettingsTab = ({
       <Stack spacing={1}>
         <Typography variant="subtitle2">{t('v2:filterSettings.wiringSection')}</Typography>
         <Typography variant="caption">{t('v2:filterSettings.allVariantsNote')}</Typography>
-        <FilterWiringFields filter={filter} patch={patch} onPatch={onPatch} />
+        <FilterWiringFields filter={filter} patch={draft.patch} onPatch={draft.setPatch} />
       </Stack>
 
       <FilterVariantsSection
         variants={filter.variants}
-        drafts={variantDrafts}
+        drafts={draft.variantDrafts}
         scope="structure"
-        onChange={onVariantChange}
+        onChange={draft.patchVariant}
       />
 
       <Stack spacing={1}>
@@ -73,10 +48,10 @@ const FilterStructureSettingsTab = ({
           <FilterOptionStructureRow
             key={option.id}
             option={option}
-            draft={optionDrafts[option.id]}
-            isDeleted={deletedOptions.includes(option.id)}
-            onChange={change => onOptionChange(option, change)}
-            onDelete={() => onToggleDeletedOption(option)}
+            draft={draft.optionDrafts[option.id]}
+            isDeleted={draft.deletedOptions.includes(option.id)}
+            onChange={change => draft.patchOption(option, change)}
+            onDelete={() => draft.toggleDeletedOption(option)}
           />
         ))}
       </Stack>

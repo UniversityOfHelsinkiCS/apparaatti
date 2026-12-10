@@ -10,12 +10,11 @@ type FilterOrderRowProps = {
   filter: FilterConfig
   isFirst: boolean
   isLast: boolean
-  isBusy: boolean
   onMove: (direction: 1 | -1) => void
   onToggleFlag: (patch: FilterSettingsPatch) => void
 }
 
-const FilterOrderRow = ({ filter, isFirst, isLast, isBusy, onMove, onToggleFlag }: FilterOrderRowProps) => {
+const FilterOrderRow = ({ filter, isFirst, isLast, onMove, onToggleFlag }: FilterOrderRowProps) => {
   const { t } = useTranslation()
 
   const toggle = (label: string, checked: boolean, onChange: (next: boolean) => void) => (
@@ -30,7 +29,6 @@ const FilterOrderRow = ({ filter, isFirst, isLast, isBusy, onMove, onToggleFlag 
       control={
         <Switch
           checked={checked}
-          disabled={isBusy}
           sx={SWITCH_SX}
           slotProps={{ input: { 'aria-label': label } }}
           onChange={event => onChange(event.target.checked)}
@@ -44,7 +42,7 @@ const FilterOrderRow = ({ filter, isFirst, isLast, isBusy, onMove, onToggleFlag 
       <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
         <IconButton
           size="small"
-          disabled={isFirst || isBusy}
+          disabled={isFirst}
           aria-label={t('v2:filterSettings.moveUp', { filter: filter.id })}
           onClick={() => onMove(-1)}
         >
@@ -52,7 +50,7 @@ const FilterOrderRow = ({ filter, isFirst, isLast, isBusy, onMove, onToggleFlag 
         </IconButton>
         <IconButton
           size="small"
-          disabled={isLast || isBusy}
+          disabled={isLast}
           aria-label={t('v2:filterSettings.moveDown', { filter: filter.id })}
           onClick={() => onMove(1)}
         >

@@ -2,7 +2,7 @@ import express from 'express'
 import { z } from 'zod'
 
 import { restrictedChanges } from '../../common/filterPermissions.ts'
-import { diffFilterPayloads } from '../../common/filterWordings.ts'
+import { diffFilterPayloads, enabledFiltersInOrder } from '../../common/filterWordings.ts'
 import type { FilterBase, FilterConfig, User } from '../../common/types.ts'
 import {
   FilterConfigImportSchema,
@@ -24,6 +24,11 @@ import {
   reorderFilterConfigs,
   updateFilterConfigById,
 } from '../util/dbActions/filterConfigs.ts'
+import {
+  countOtherEditors,
+  removeFilterEditSession,
+  touchFilterEditSession,
+} from '../util/dbActions/filterEditSessions.ts'
 import {
   allFilterSnapshots,
   applyMutationsToSnapshot,
@@ -89,9 +94,7 @@ filterConfigRouter.get('/snapshots/:id/config', async (req, res) => {
     return
   }
 
-  const enabled = payload.filters.filter(config => config.enabled).sort((a, b) => a.displayOrder - b.displayOrder)
-
-  res.json(enabled)
+  res.json(enabledFiltersInOrder(payload))
 })
 
 filterConfigRouter.get('/snapshots/:id/diff', async (req, res) => {
@@ -137,19 +140,39 @@ filterConfigRouter.post('/snapshots/:id/mutate', async (req, res) => {
     return
   }
 
-  const restricted = restrictedChanges(parsed.data.mutations)
+  const restricted = parsed.data.batches.flatMap(restrictedChanges)
   if (restricted.length > 0 && !isSuperuser(req.user as User)) {
     res.status(403).json({ message: 'Forbidden', restricted })
     return
   }
 
-  const applied = await applyMutationsToSnapshot(Number(req.params.id), parsed.data.mutations)
+  const applied = await applyMutationsToSnapshot(Number(req.params.id), parsed.data.batches)
   if (!applied) {
     res.status(404).json({ message: 'Version not found' })
     return
   }
 
   res.json({ status: 'mutated' })
+})
+
+filterConfigRouter.get('/snapshots/:id/editors', async (req, res) => {
+  const otherEditors = await countOtherEditors(Number(req.params.id), (req.user as User).id)
+  res.json({ otherEditors })
+})
+
+filterConfigRouter.put('/snapshots/:id/editors', async (req, res) => {
+  const otherEditors = await touchFilterEditSession(Number(req.params.id), (req.user as User).id)
+  if (otherEditors === null) {
+    res.status(404).json({ message: 'Version not found' })
+    return
+  }
+
+  res.json({ otherEditors })
+})
+
+filterConfigRouter.delete('/snapshots/:id/editors', async (req, res) => {
+  await removeFilterEditSession(Number(req.params.id), (req.user as User).id)
+  res.json({ status: 'removed' })
 })
 
 filterConfigRouter.post('/snapshots/:id/overwrite', requireSuperuser, async (req, res) => {

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { FilterPayloadDiff, FilterSettingChange, FilterTextChange } from '../../../../common/types.ts'
 import FilterSettingDiffRow from './FilterSettingDiffRow.tsx'
-import FilterStructureDiffLines from './FilterStructureDiffLines.tsx'
+import FilterStructureDiffLines, { type StructureDiffRow } from './FilterStructureDiffLines.tsx'
 import FilterTextDiffRow from './FilterTextDiffRow.tsx'
 
 type FilterDiffListProps = {
@@ -11,10 +11,18 @@ type FilterDiffListProps = {
   emptyMessage?: string
   textUndo?: (change: FilterTextChange) => (() => void) | undefined
   settingUndo?: (change: FilterSettingChange) => (() => void) | undefined
+  structureUndo?: (row: StructureDiffRow) => (() => void) | undefined
   undoDisabled?: boolean
 }
 
-const FilterDiffList = ({ diff, emptyMessage, textUndo, settingUndo, undoDisabled = false }: FilterDiffListProps) => {
+const FilterDiffList = ({
+  diff,
+  emptyMessage,
+  textUndo,
+  settingUndo,
+  structureUndo,
+  undoDisabled = false,
+}: FilterDiffListProps) => {
   const { t } = useTranslation()
 
   if (!diff) {
@@ -35,7 +43,7 @@ const FilterDiffList = ({ diff, emptyMessage, textUndo, settingUndo, undoDisable
 
   return (
     <Stack spacing={0.5}>
-      <FilterStructureDiffLines diff={diff} />
+      <FilterStructureDiffLines diff={diff} onDrop={structureUndo} dropDisabled={undoDisabled} />
       {diff.changedTexts.map((change, index) => (
         <FilterTextDiffRow
           key={`${change.filterId}-${change.field}-${change.variantName}-${change.optionId}-${index}`}

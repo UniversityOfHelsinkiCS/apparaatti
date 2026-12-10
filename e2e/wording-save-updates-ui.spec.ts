@@ -52,7 +52,7 @@ const openWordingEditor = async (page: Page, handle: Locator) => {
 const saveWording = async (page: Page, handle: Locator, text: string) => {
   const editor = await openWordingEditor(page, handle)
   await editor.getByRole('textbox', { name: 'Suomeksi' }).fill(text)
-  await editor.getByRole('button', { name: 'Tallenna' }).click()
+  await editor.getByRole('button', { name: 'Lisää muutoksiin' }).click()
   await expect(editor).toBeHidden()
 }
 
@@ -64,7 +64,7 @@ const clearWordingCompletely = async (page: Page, handle: Locator) => {
     await editor.getByRole('textbox', { name: label }).fill('')
   }
 
-  await editor.getByRole('button', { name: 'Tallenna' }).click()
+  await editor.getByRole('button', { name: 'Lisää muutoksiin' }).click()
   await expect(editor).toBeHidden()
 }
 
@@ -329,7 +329,7 @@ test('a short name is blank only when every language is empty, and then it canno
   await expect(editor).toBeVisible()
   await editor.getByRole('button', { name: 'Jatka' }).click()
 
-  const save = editor.getByRole('button', { name: 'Tallenna' })
+  const save = editor.getByRole('button', { name: 'Lisää muutoksiin' })
 
   // Emptying one language is a normal save; the other languages still carry the name.
   await editor.getByRole('textbox', { name: 'Suomeksi' }).fill('')

@@ -228,7 +228,6 @@ export default {
       },
       moveUp: 'Siirrä suodatinta {{filter}} ylöspäin',
       moveDown: 'Siirrä suodatinta {{filter}} alaspäin',
-      save: 'Tallenna',
       cancel: 'Peruuta',
       flag: {
         enabled: 'Käytössä',
@@ -256,6 +255,7 @@ export default {
         lang: 'Kurssin kieli',
         primaryLanguage: 'Koulun kieli',
         primaryLanguageSpecification: 'Viestinnän tyyppi',
+        extraInfoDisabled: 'Piilota kyllä-vastauksen lisätieto',
       },
     },
     filterWordings: {
@@ -266,6 +266,10 @@ export default {
         hint: 'Variantti määräytyy kysymysten vastauksista. Vaihda varianttia painikkeesta tai muuttamalla vastauksia.',
         exit: 'Poistu muokkaustilasta',
         backToAdmin: 'Takaisin adminiin',
+        otherEditors_one: 'Toinen ylläpitäjä muokkaa myös tätä versiota.',
+        otherEditors_other: '{{count}} muuta ylläpitäjää muokkaa myös tätä versiota.',
+        pendingCount: 'Tallentamattomia muutoksia: {{count}}',
+        apply: 'Tallenna muutokset versioon',
       },
       changeVariant: {
         open: 'Vaihda',
@@ -283,24 +287,36 @@ export default {
           apply: 'Valitse',
         },
       },
-      saved: '{{field}} tallennettu versioon',
-      exit: {
-        title: 'Muokkaustilasta poistuminen',
-        description: 'Versioon {{name}} tässä muokkausistunnossa tehdyt muutokset:',
-        stay: 'Jatka muokkaamista',
-        confirm: 'Poistu muokkaustilasta',
-        empty: 'Ei muutoksia tässä muokkausistunnossa.',
-        undoFailed: 'Kumoaminen epäonnistui',
-        undoAll: 'Peruuta kaikki muutokset',
-        undoBack: 'Takaisin',
-        undoConfirm: {
+      staged: 'Muutos odottaa tallennusta ({{count}})',
+      addToChanges: 'Lisää muutoksiin',
+      pending: {
+        reviewTitle: 'Tallentamattomat muutokset',
+        exitTitle: 'Muokkaustilasta poistuminen',
+        description: 'Muutokset, joita ei ole vielä tallennettu versioon {{name}}:',
+        empty: 'Ei tallentamattomia muutoksia.',
+        continue: 'Jatka muokkaamista',
+        discardAll: 'Hylkää kaikki',
+        discardAndExit: 'Hylkää ja poistu',
+        apply: 'Tallenna versioon',
+        applyAndExit: 'Tallenna versioon ja poistu',
+        exit: 'Poistu muokkaustilasta',
+        back: 'Takaisin',
+        applyFailed: 'Tallennus epäonnistui. Muutokset ovat yhä tallentamatta.',
+        applyForbidden: 'Osa muutoksista vaatii pääkäyttäjän oikeudet. Mitään ei tallennettu.',
+        renamed: '{{filter}}: variantti {{from}} → {{to}}',
+        orderChanged: 'Suodattimien järjestys muuttunut',
+        dropConfirm: {
           title: 'Perutaanko muutos?',
-          description: 'Teksti tai asetus palautetaan siihen, mitä se oli muokkaustilaan siirryttäessä.',
+          description: 'Muutos poistetaan tallentamattomista muutoksista, samoin siitä riippuvat muutokset.',
         },
-        undoAllConfirm: {
-          title: 'Perutaanko kaikki muutokset?',
-          description:
-            'Kaikki tässä muokkausistunnossa tehdyt teksti- ja asetusmuutokset perutaan. Suodattimien järjestyksen muutokset sekä lisätyt tai poistetut variantit ja vaihtoehdot jäävät voimaan.',
+        dropAllConfirm: {
+          title: 'Hylätäänkö kaikki muutokset?',
+          description: 'Kaikki tallentamattomat muutokset poistetaan, eikä niitä tallenneta versioon.',
+        },
+        leaveConfirm: {
+          title: 'Hylätäänkö tallentamattomat muutokset?',
+          description: 'Sinulla on {{count}} tallentamatonta muutosta. Jos poistut, ne hylätään.',
+          confirm: 'Hylkää ja poistu',
         },
       },
       useSharedConfirm: {
@@ -326,9 +342,7 @@ export default {
           sv: 'Ruotsiksi',
           en: 'Englanniksi',
         },
-        save: 'Tallenna',
         cancel: 'Peruuta',
-        saveFailed: 'Tallennus epäonnistui',
         useShared: 'Käytä yhteistä tekstiä',
         shortNameRequired: 'Lyhyt nimi tarvitaan ainakin yhdellä kielellä.',
       },
@@ -369,6 +383,15 @@ export default {
     },
     filterVersions: {
       label: 'Muokattava versio',
+      otherEditors_one: 'Toinen ylläpitäjä muokkaa tätä versiota parhaillaan.',
+      otherEditors_other: '{{count}} muuta ylläpitäjää muokkaa tätä versiota parhaillaan.',
+      pendingIn: 'Versiossa {{name}} on tallentamattomia muutoksia tässä selaimessa.',
+      discardPendingConfirm: {
+        title: 'Hylätäänkö tallentamattomat muutokset?',
+        description:
+          'Toisessa versiossa on tallentamattomia muutoksia. Jos siirryt muokkaamaan tätä versiota, ne hylätään.',
+        confirm: 'Hylkää ja siirry',
+      },
       published: 'Julkaistu (vain luku)',
       activeShort: 'julkaistu',
       new: 'Uusi versio',

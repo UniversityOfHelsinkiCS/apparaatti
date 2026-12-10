@@ -89,8 +89,11 @@ config or another version) plus mutations; activating one publishes it.
 | GET | `/admin/filter-config/snapshots/:id/diff` | What this version changes relative to the published config |
 | GET | `/admin/filter-config/snapshots/:id/publish-diff` | What activating it would change, in the other direction |
 | PATCH | `/admin/filter-config/snapshots/:id` | Rename a version or edit its description |
-| POST | `/admin/filter-config/snapshots/:id/mutate` | Apply mutations; restricted changes require superuser and otherwise return `403` with the list |
+| POST | `/admin/filter-config/snapshots/:id/mutate` | Apply `{ batches: FilterMutations[] }` in order in one transaction; restricted changes in any batch require superuser and otherwise return `403` with the list |
 | POST | `/admin/filter-config/snapshots/:id/activate` | Publish the version |
+| GET | `/admin/filter-config/snapshots/:id/editors` | Read-only: `{ otherEditors }` for the version, without counting the caller as an editor (used by the version picker) |
+| PUT | `/admin/filter-config/snapshots/:id/editors` | Edit-mode heartbeat; returns `{ otherEditors }`, how many other admins sent one for this version in the last 5 minutes |
+| DELETE | `/admin/filter-config/snapshots/:id/editors` | Stop counting as an editor of the version (sent when leaving edit mode) |
 
 ### Course tags
 

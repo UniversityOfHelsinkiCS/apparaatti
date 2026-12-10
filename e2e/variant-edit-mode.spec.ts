@@ -1,5 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
+import { applyPending } from './editModePending'
 import { expect, test } from './fixtures'
 
 // The app defaults to Finnish; these tests never switch the UI language.
@@ -238,14 +239,15 @@ test('the picker offers exactly one default, which edits the default variant', a
   await swedish.fill('')
   await english.fill('')
   await expect(editor.getByText('Lyhyt nimi tarvitaan ainakin yhdellä kielellä.')).toBeVisible()
-  await expect(editor.getByRole('button', { name: 'Tallenna' })).toBeDisabled()
+  await expect(editor.getByRole('button', { name: 'Lisää muutoksiin' })).toBeDisabled()
 
   await finnish.fill('Opetuskieli e2e')
-  await expect(editor.getByRole('button', { name: 'Tallenna' })).toBeEnabled()
-  await editor.getByRole('button', { name: 'Tallenna' }).click()
+  await expect(editor.getByRole('button', { name: 'Lisää muutoksiin' })).toBeEnabled()
+  await editor.getByRole('button', { name: 'Lisää muutoksiin' }).click()
   await expect(editor).toBeHidden()
 
   await expect(page.locator('button[aria-controls]', { hasText: 'Opetuskieli e2e' })).toBeVisible()
+  await applyPending(page)
 
   const payload = await (await request.get(`${SNAPSHOTS_PATH}/${snapshotId}`)).json()
   const config = payload.filters.find((filter: { id: string }) => filter.id === 'lang')
@@ -278,8 +280,9 @@ test('a non-default variant overrides the default short name and can hand it bac
   await editor.getByRole('button', { name: 'Jatka' }).click()
 
   await editor.getByRole('textbox', { name: 'Suomeksi' }).fill('Ruotsi-nimi e2e')
-  await editor.getByRole('button', { name: 'Tallenna' }).click()
+  await editor.getByRole('button', { name: 'Lisää muutoksiin' }).click()
   await expect(editor).toBeHidden()
+  await applyPending(page)
 
   const afterSave = await langVariants()
   const created = afterSave.find(variant => variant.lang === 'sv')
@@ -295,7 +298,9 @@ test('a non-default variant overrides the default short name and can hand it bac
   const useShared = editor.getByRole('button', { name: 'Käytä yhteistä tekstiä' })
   await expect(useShared).toBeVisible()
   await useShared.click()
+  await page.getByTestId('edit-mode-confirm-dialog').getByRole('button', { name: 'Käytä yhteistä tekstiä' }).click()
   await expect(editor).toBeHidden()
+  await applyPending(page)
 
   const afterClear = await langVariants()
   expect(afterClear.find(variant => variant.name === created!.name)?.shortName).toBeUndefined()
@@ -321,7 +326,7 @@ test('the info-icon text can be worded per variant even when the filter has none
   await editor.getByRole('button', { name: 'Jatka' }).click()
 
   await editor.getByRole('textbox', { name: 'Suomeksi' }).fill('Variantin oma lisätieto e2e')
-  await editor.getByRole('button', { name: 'Tallenna' }).click()
+  await editor.getByRole('button', { name: 'Lisää muutoksiin' }).click()
   await expect(editor).toBeHidden()
   await expect(page.getByRole('dialog')).toContainText('Variantin oma lisätieto e2e')
 })

@@ -16,6 +16,7 @@ import VisuallyHidden from './components/common/VisuallyHidden'
 import FeedbackModal from './components/FeedbackModal'
 import LanguageSelector, { LANGUAGES } from './components/LanguageSelector'
 import { FILTERS_REGION_ID } from './components/SidebarContent'
+import { useFilterEditMode } from './contexts/filterEditModeContext'
 import { LanguageContext } from './contexts/languageContext'
 import useBreakpoints from './hooks/useBreakpoints'
 
@@ -32,6 +33,7 @@ const AppHeader = ({ toggleDrawer, filtersOpen, user }: AppHeaderProps) => {
   const [moreMenuAnchor, setMoreMenuAnchor] = useState<null | HTMLElement>(null)
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { requestLeave } = useFilterEditMode()
   const { isMobile, isDrawerLayout } = useBreakpoints()
   const { language, setAppLanguage } = useContext(LanguageContext)
 
@@ -118,7 +120,7 @@ const AppHeader = ({ toggleDrawer, filtersOpen, user }: AppHeaderProps) => {
                 {user?.isAdmin && (
                   <HyMenuItem
                     onClick={() => {
-                      navigate('/admin')
+                      requestLeave(() => navigate('/admin'))
                       setMoreMenuAnchor(null)
                     }}
                   >
@@ -154,7 +156,7 @@ const AppHeader = ({ toggleDrawer, filtersOpen, user }: AppHeaderProps) => {
                   variant="supplementary"
                   colour="black"
                   size="small"
-                  onClick={() => navigate('/admin')}
+                  onClick={() => requestLeave(() => navigate('/admin'))}
                   sx={{ ml: 2 }}
                 >
                   {t('v2:adminButton')}

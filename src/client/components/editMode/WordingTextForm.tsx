@@ -19,8 +19,6 @@ type WordingTextFormProps = {
   onChangeText: (language: Language, value: string) => void
   /** Warns that the edit changes the catch-all text every variant falls back to. */
   showDefaultWarning: boolean
-  isSaving: boolean
-  saveFailed: boolean
   saveDisabled?: boolean
   blankWarning?: string
   onUseShared?: () => void
@@ -36,8 +34,6 @@ const WordingTextForm = ({
   text,
   onChangeText,
   showDefaultWarning,
-  isSaving,
-  saveFailed,
   saveDisabled = false,
   blankWarning,
   onUseShared,
@@ -75,7 +71,7 @@ const WordingTextForm = ({
                   </Typography>
                 </Stack>
                 {onChangeTarget && (
-                  <BlackOutlinedButton type="button" size="small" onClick={onChangeTarget} disabled={isSaving}>
+                  <BlackOutlinedButton type="button" size="small" onClick={onChangeTarget}>
                     {t('v2:filterWordings.target.change')}
                   </BlackOutlinedButton>
                 )}
@@ -103,17 +99,9 @@ const WordingTextForm = ({
           ))}
 
           {blankWarning && <Alert severity="warning">{blankWarning}</Alert>}
-
-          {saveFailed && <Alert severity="error">{t('v2:filterWordings.popover.saveFailed')}</Alert>}
         </Stack>
       </DialogContent>
-      <WordingTextActions
-        isSaving={isSaving}
-        saveDisabled={saveDisabled}
-        onUseShared={onUseShared}
-        onCancel={onCancel}
-        onSave={onSave}
-      />
+      <WordingTextActions saveDisabled={saveDisabled} onUseShared={onUseShared} onCancel={onCancel} onSave={onSave} />
     </>
   )
 }

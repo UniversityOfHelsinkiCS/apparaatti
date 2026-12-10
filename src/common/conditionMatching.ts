@@ -54,6 +54,13 @@ export function isCatchAll<T extends MatchConditions>(item: T): boolean {
   return true
 }
 
+export function sameConditions(a: MatchConditions, b: MatchConditions): boolean {
+  if (a.organisationCode !== b.organisationCode) return false
+  if (a.lang !== b.lang) return false
+  if (a.primaryLanguage !== b.primaryLanguage) return false
+  return a.primaryLanguageSpecification === b.primaryLanguageSpecification
+}
+
 export function defaultVariant<T extends MatchConditions>(items: T[]): T | undefined {
   return items.find(isCatchAll)
 }

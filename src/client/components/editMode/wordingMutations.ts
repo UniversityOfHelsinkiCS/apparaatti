@@ -3,9 +3,11 @@ import type {
   FilterMutations,
   FilterTextChange,
   FilterVariant,
+  FilterWideWordingField,
   FilterWordingField,
   FilterWordingMutation,
   LocalizedText,
+  VariantWordingField,
 } from '../../../common/types'
 import type { EditTarget } from '../../contexts/filterEditModeContext'
 import { describeFilterVariant } from './changeVariant'
@@ -33,7 +35,7 @@ export const describePickedTarget = (
 
 export const emptyLocalized: LocalizedText = { fi: '', sv: '', en: '' }
 
-export const isVariantField = (field: FilterWordingField) =>
+export const isVariantField = (field: FilterWordingField): field is VariantWordingField =>
   field === 'question' ||
   field === 'explanation' ||
   field === 'option' ||
@@ -91,26 +93,26 @@ export const hasOwnText = (target: EditTarget, variantName: string): boolean => 
 }
 
 const filterWideOp = (
-  field: FilterWordingField,
+  field: FilterWideWordingField,
   filterId: string,
   text: LocalizedText | null
 ): FilterWordingMutation => {
-  if (field === 'shortName' || field === 'variantShortName') {
+  if (field === 'shortName') {
     return { op: 'shortName', filterId, text: text ?? emptyLocalized }
   }
-  if (field === 'extraInfo' || field === 'variantExtraInfo') {
+  if (field === 'extraInfo') {
     return { op: 'extraInfo', filterId, text }
   }
   return { op: 'filterExplanation', filterId, text }
 }
 
 const variantOp = (
-  field: FilterWordingField,
+  field: VariantWordingField,
   filterId: string,
   variantName: string,
-  optionId: string,
+  optionId: string | null,
   text: LocalizedText | null
-): FilterWordingMutation => {
+): FilterWordingMutation | null => {
   if (field === 'question') {
     return { op: 'variantQuestion', filterId, variantName, text: text ?? emptyLocalized }
   }
@@ -122,6 +124,9 @@ const variantOp = (
   }
   if (field === 'variantExtraInfo') {
     return { op: 'variantExtraInfo', filterId, variantName, text }
+  }
+  if (optionId === null) {
+    return null
   }
   return { op: 'optionName', filterId, variantName, optionId, text: text ?? emptyLocalized }
 }
@@ -151,14 +156,20 @@ export const wordingMutations = (
     })
   }
 
-  wordings.push(variantOp(target.field, target.filterId, variantName, target.optionId ?? '', text))
+  const textOp = variantOp(target.field, target.filterId, variantName, target.optionId, text)
+  if (textOp) {
+    wordings.push(textOp)
+  }
 
   return { wordings, settings: [] }
 }
 
-export const undoTextMutation = (change: FilterTextChange): FilterWordingMutation => {
-  if (change.variantName === null) {
+export const undoTextMutation = (change: FilterTextChange): FilterWordingMutation | null => {
+  if (!isVariantField(change.field)) {
     return filterWideOp(change.field, change.filterId, change.from)
   }
-  return variantOp(change.field, change.filterId, change.variantName, change.optionId ?? '', change.from)
+  if (change.variantName === null) {
+    return null
+  }
+  return variantOp(change.field, change.filterId, change.variantName, change.optionId, change.from)
 }

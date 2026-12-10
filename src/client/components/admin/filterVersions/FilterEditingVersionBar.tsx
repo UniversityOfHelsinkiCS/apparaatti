@@ -6,9 +6,11 @@ import { useTranslation } from 'react-i18next'
 import { emptyFilterMutations } from '../../../../common/filterWordings.ts'
 import type { FilterSnapshotMeta } from '../../../../common/types.ts'
 import BlackOutlinedButton from '../../common/BlackOutlinedButton.tsx'
+import EnterEditModeButton from './EnterEditModeButton.tsx'
+import FilterPendingEditsAlert from './FilterPendingEditsAlert.tsx'
 import FilterPublishReviewDialog from './FilterPublishReviewDialog.tsx'
 import { createFilterSnapshot, fetchFilterSnapshots, invalidateFilterVersionQueries } from './filterSnapshotApi.ts'
-import { storeEditingBaseline, storeEditingFilterVersionId, storeVariantPickPending } from './filterVersionState.ts'
+import FilterVersionEditorsAlert from './FilterVersionEditorsAlert.tsx'
 import NewFilterVersionDialog from './NewFilterVersionDialog.tsx'
 
 const FilterEditingVersionBar = () => {
@@ -35,16 +37,6 @@ const FilterEditingVersionBar = () => {
       setSelectedId(created.id)
     },
   })
-
-  const enterEditMode = () => {
-    if (selectedId === null) {
-      return
-    }
-    storeEditingBaseline(null)
-    storeEditingFilterVersionId(selectedId)
-    storeVariantPickPending(true)
-    window.location.assign('/')
-  }
 
   const liveLine = activeVersionName
     ? t('v2:filterVersions.liveVersion', { name: activeVersionName })
@@ -73,9 +65,7 @@ const FilterEditingVersionBar = () => {
           {t('v2:filterVersions.new')}
         </BlackOutlinedButton>
 
-        <BlackOutlinedButton type="button" onClick={enterEditMode} disabled={selectedId === null}>
-          {t('v2:filterVersions.enterEditMode')}
-        </BlackOutlinedButton>
+        <EnterEditModeButton selectedId={selectedId} />
 
         {selectedVersion ? (
           <BlackOutlinedButton type="button" onClick={() => setReviewed(selectedVersion)}>
@@ -89,6 +79,8 @@ const FilterEditingVersionBar = () => {
           ? `${t('v2:filterVersions.editingVersion', { name: selectedVersion.name })} ${liveLine}`
           : `${t('v2:filterVersions.pickVersion')} ${liveLine}`}
       </Alert>
+      {selectedVersion && <FilterVersionEditorsAlert versionId={selectedVersion.id} />}
+      <FilterPendingEditsAlert versions={versions} />
 
       <NewFilterVersionDialog
         open={isNewOpen}

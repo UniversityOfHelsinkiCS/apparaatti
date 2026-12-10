@@ -12,7 +12,7 @@ const FilterSettingDiffRow = ({ change, onUndo, undoDisabled }: FilterSettingDif
   return (
     <FilterDiffRowFrame
       filterId={change.filterId}
-      fieldLabel={t(`v2:filterSettings.field.${change.field}`, { defaultValue: change.field })}
+      fieldLabel={t(`v2:filterSettings.field.${change.field}`)}
       variantName={change.variantName}
       optionId={change.optionId}
       onUndo={onUndo}

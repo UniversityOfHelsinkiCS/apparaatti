@@ -3,7 +3,9 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isCatchAll, resolveBest, type VariantQuery } from '../../common/conditionMatching'
+import { enabledFiltersInOrder } from '../../common/filterWordings'
 import { FilterConfig, Question, Variant } from '../../common/types'
+import useEditingPayload from '../components/editMode/useEditingPayload'
 import { useFilterEditMode } from '../contexts/filterEditModeContext'
 import { toQuestion } from '../util/filterConfigAdapter'
 import useApi from '../util/useApi'
@@ -71,18 +73,18 @@ const useQuestions = (): { filters: Question[]; isLoading: boolean } => {
   const { i18n } = useTranslation()
   const lang = i18n.language || 'fi'
   const { editingVersionId } = useFilterEditMode()
+  const isEditing = editingVersionId !== null
 
-  const endPoint = editingVersionId
-    ? `/api/admin/filter-config/snapshots/${editingVersionId}/config`
-    : '/api/filter-config'
-  const queryKey = editingVersionId ? `filter-config-draft-${editingVersionId}` : 'filter-config'
+  const published = useApi<FilterConfig[]>('filter-config', '/api/filter-config', 'GET', undefined, !isEditing)
+  const editing = useEditingPayload(editingVersionId)
 
-  const { data, isLoading } = useApi(queryKey, endPoint, 'GET', undefined)
-
-  const filters = useMemo<Question[]>(
-    () => (data ? (data as FilterConfig[]).map(cfg => toQuestion(cfg, lang)) : []),
-    [data, lang]
+  const configs = useMemo(
+    () => (isEditing ? (editing.staged ? enabledFiltersInOrder(editing.staged) : undefined) : published.data),
+    [isEditing, editing.staged, published.data]
   )
+
+  const filters = useMemo<Question[]>(() => (configs ? configs.map(cfg => toQuestion(cfg, lang)) : []), [configs, lang])
+  const isLoading = isEditing ? editing.isLoading : published.isLoading
 
   return { filters, isLoading }
 }

@@ -429,7 +429,7 @@ export const FilterMutationsSchema = z.object({
   settings: z.array(FilterSettingsMutationSchema).default([]),
 })
 
-export const FilterSnapshotMutateSchema = z.object({ mutations: FilterMutationsSchema })
+export const FilterSnapshotMutateSchema = z.object({ batches: z.array(FilterMutationsSchema).min(1) })
 
 export const FilterSnapshotMetaSchema = z.object({
   name: z.string().trim().min(1),

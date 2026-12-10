@@ -448,15 +448,11 @@ export type FilterSnapshotMeta = {
 
 export type FilterBase = { kind: 'published' } | { kind: 'snapshot'; id: number }
 
-export type FilterWordingField =
-  | 'question'
-  | 'explanation'
-  | 'option'
-  | 'shortName'
-  | 'extraInfo'
-  | 'filterExplanation'
-  | 'variantShortName'
-  | 'variantExtraInfo'
+export type FilterWideWordingField = 'shortName' | 'extraInfo' | 'filterExplanation'
+
+export type VariantWordingField = 'question' | 'explanation' | 'option' | 'variantShortName' | 'variantExtraInfo'
+
+export type FilterWordingField = FilterWideWordingField | VariantWordingField
 
 /**
  * Filter edits travel as an ordered list of typed ops rather than a REST call per field. Filter editing has many
@@ -535,14 +531,34 @@ export type FilterTextChange = {
   to: LocalizedText | null
 }
 
-export type FilterSettingChange = {
-  filterId: string
-  variantName: string | null
-  optionId: string | null
-  field: string
-  from: string | null
-  to: string | null
-}
+export type FilterLevelSettingField =
+  | 'enabled'
+  | 'displayOrder'
+  | 'mandatory'
+  | 'showInWelcomeModal'
+  | 'hideInFilterSidebar'
+  | 'hideInCurrentFiltersDisplay'
+  | 'hideInRecommendationReasons'
+  | 'displayType'
+  | 'parentFilterId'
+  | 'coordinateKey'
+
+export type VariantSettingField =
+  | 'skipped'
+  | 'extraInfoDisabled'
+  | 'organisationCode'
+  | 'lang'
+  | 'primaryLanguage'
+  | 'primaryLanguageSpecification'
+
+export type OptionSettingField = 'valueOverride' | 'selectedByDefault'
+
+type SettingChangeValues = { from: string | null; to: string | null }
+
+export type FilterSettingChange =
+  | ({ filterId: string; variantName: null; optionId: null; field: FilterLevelSettingField } & SettingChangeValues)
+  | ({ filterId: string; variantName: string; optionId: null; field: VariantSettingField } & SettingChangeValues)
+  | ({ filterId: string; variantName: string; optionId: string; field: OptionSettingField } & SettingChangeValues)
 
 export type FilterVariantRef = { filterId: string; variantName: string }
 

@@ -1,4 +1,4 @@
-import { Button, CircularProgress, DialogActions } from '@mui/material'
+import { Button, DialogActions } from '@mui/material'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,14 +6,13 @@ import BlackOutlinedButton from '../common/BlackOutlinedButton'
 import EditModeConfirmDialog from './EditModeConfirmDialog'
 
 type WordingTextActionsProps = {
-  isSaving: boolean
   saveDisabled: boolean
   onUseShared?: () => void
   onCancel: () => void
   onSave: () => void
 }
 
-const WordingTextActions = ({ isSaving, saveDisabled, onUseShared, onCancel, onSave }: WordingTextActionsProps) => {
+const WordingTextActions = ({ saveDisabled, onUseShared, onCancel, onSave }: WordingTextActionsProps) => {
   const { t } = useTranslation()
   const [isConfirmingShared, setIsConfirmingShared] = useState(false)
 
@@ -24,22 +23,16 @@ const WordingTextActions = ({ isSaving, saveDisabled, onUseShared, onCancel, onS
 
   return (
     <DialogActions>
-      <BlackOutlinedButton type="button" onClick={onCancel} disabled={isSaving}>
+      <BlackOutlinedButton type="button" onClick={onCancel}>
         {t('v2:filterWordings.popover.cancel')}
       </BlackOutlinedButton>
       {onUseShared && (
-        <BlackOutlinedButton type="button" onClick={() => setIsConfirmingShared(true)} disabled={isSaving}>
+        <BlackOutlinedButton type="button" onClick={() => setIsConfirmingShared(true)}>
           {t('v2:filterWordings.popover.useShared')}
         </BlackOutlinedButton>
       )}
-      <Button
-        variant="contained"
-        color="secondary"
-        onClick={onSave}
-        disabled={isSaving || saveDisabled}
-        startIcon={isSaving ? <CircularProgress size={16} /> : null}
-      >
-        {t('v2:filterWordings.popover.save')}
+      <Button variant="contained" color="secondary" onClick={onSave} disabled={saveDisabled}>
+        {t('v2:filterWordings.addToChanges')}
       </Button>
       <EditModeConfirmDialog
         open={isConfirmingShared}

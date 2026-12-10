@@ -2,23 +2,22 @@ import { Alert, Snackbar } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
 import { useFilterEditMode } from '../../contexts/filterEditModeContext'
+import usePendingChanges from './usePendingChanges'
 
-/** Confirms that an edited wording was saved to the version. */
 const EditModeSavedSnackbar = () => {
   const { t } = useTranslation()
-  const { savedField, clearSaved } = useFilterEditMode()
+  const { editingVersionId, isStagedNoticeOpen, clearStaged } = useFilterEditMode()
+  const { count } = usePendingChanges(editingVersionId)
 
   return (
     <Snackbar
-      open={savedField !== null}
+      open={isStagedNoticeOpen}
       autoHideDuration={3000}
-      onClose={clearSaved}
+      onClose={clearStaged}
       anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
     >
-      <Alert severity="success" onClose={clearSaved} variant="filled">
-        {t('v2:filterWordings.saved', {
-          field: savedField ? t(`v2:filterWordings.field.${savedField}`) : '',
-        })}
+      <Alert severity="success" onClose={clearStaged} variant="filled">
+        {t('v2:filterWordings.staged', { count })}
       </Alert>
     </Snackbar>
   )

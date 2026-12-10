@@ -1,15 +1,23 @@
 import type { MatchConditions } from '../../../common/conditionMatching'
 import type {
   FilterConfig,
+  FilterLevelSettingField,
   FilterOption,
   FilterSettingChange,
   FilterSettingsMutation,
   FilterSettingsPatch,
   FilterSnapshotPayload,
   FilterVariant,
+  OptionSettingField,
+  VariantSettingField,
 } from '../../../common/types'
 
-const filterPatch = (field: string, before: FilterConfig): FilterSettingsPatch | null => {
+type ConditionField = 'organisationCode' | 'lang' | 'primaryLanguage' | 'primaryLanguageSpecification'
+
+const filterPatch = (field: FilterLevelSettingField, before: FilterConfig): FilterSettingsPatch | null => {
+  if (field === 'displayOrder') {
+    return null
+  }
   if (field === 'enabled') {
     return { enabled: before.enabled }
   }
@@ -37,10 +45,11 @@ const filterPatch = (field: string, before: FilterConfig): FilterSettingsPatch |
   if (field === 'coordinateKey') {
     return { coordinateKey: before.coordinateKey ?? null }
   }
-  return null
+  const unhandled: never = field
+  return unhandled
 }
 
-const variantConditions = (field: string, before: FilterVariant, after: FilterVariant): MatchConditions => {
+const variantConditions = (field: ConditionField, before: FilterVariant, after: FilterVariant): MatchConditions => {
   const conditions: MatchConditions = {
     organisationCode: after.organisationCode,
     lang: after.lang,
@@ -63,34 +72,34 @@ const variantConditions = (field: string, before: FilterVariant, after: FilterVa
 }
 
 const variantMutation = (
-  change: FilterSettingChange,
+  field: VariantSettingField,
+  filterId: string,
   before: FilterVariant,
   after: FilterVariant
 ): FilterSettingsMutation => {
-  const target = { filterId: change.filterId, variantName: after.name }
-  if (change.field === 'skipped') {
+  const target = { filterId, variantName: after.name }
+  if (field === 'skipped') {
     return { op: 'variantSkipped', ...target, skipped: before.skipped ?? false }
   }
-  if (change.field === 'extraInfoDisabled') {
+  if (field === 'extraInfoDisabled') {
     return { op: 'variantExtraInfoDisabled', ...target, disabled: before.extraInfoDisabled ?? false }
   }
-  return { op: 'variantConditions', ...target, conditions: variantConditions(change.field, before, after) }
+  return { op: 'variantConditions', ...target, conditions: variantConditions(field, before, after) }
 }
 
 const optionMutation = (
-  change: FilterSettingChange,
+  field: OptionSettingField,
+  filterId: string,
   variantName: string,
   before: FilterOption,
   after: FilterOption
 ): FilterSettingsMutation => {
-  const isValue = change.field === 'valueOverride'
-  const isDefault = change.field === 'selectedByDefault'
   const settings = {
     id: after.id,
-    valueOverride: (isValue ? before.valueOverride : after.valueOverride) ?? null,
-    selectedByDefault: (isDefault ? before.selectedByDefault : after.selectedByDefault) ?? false,
+    valueOverride: (field === 'valueOverride' ? before.valueOverride : after.valueOverride) ?? null,
+    selectedByDefault: (field === 'selectedByDefault' ? before.selectedByDefault : after.selectedByDefault) ?? false,
   }
-  return { op: 'optionSettings', filterId: change.filterId, variantName, optionId: after.id, settings }
+  return { op: 'optionSettings', filterId, variantName, optionId: after.id, settings }
 }
 
 export const undoSettingMutation = (
@@ -113,12 +122,12 @@ export const undoSettingMutation = (
     return null
   }
   if (change.optionId === null) {
-    return variantMutation(change, beforeVariant, afterVariant)
+    return variantMutation(change.field, change.filterId, beforeVariant, afterVariant)
   }
   const beforeOption = beforeVariant.options?.find(option => option.id === change.optionId)
   const afterOption = afterVariant.options?.find(option => option.id === change.optionId)
   if (!beforeOption || !afterOption) {
     return null
   }
-  return optionMutation(change, afterVariant.name, beforeOption, afterOption)
+  return optionMutation(change.field, change.filterId, afterVariant.name, beforeOption, afterOption)
 }

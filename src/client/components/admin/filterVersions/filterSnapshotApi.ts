@@ -37,11 +37,28 @@ export const activateFilterSnapshot = (id: number) => adminFetch('POST', `${FILT
 export const overwriteFilterSnapshot = (id: number, payload: FilterSnapshotPayload) =>
   adminFetch('POST', `${FILTER_SNAPSHOTS_PATH}/${id}/overwrite`, payload)
 
-export const mutateFilterSnapshot = async (id: number, mutations: FilterMutations) => {
-  const response = await adminFetch('POST', `${FILTER_SNAPSHOTS_PATH}/${id}/mutate`, { mutations })
-  if (!response.ok) throw new Error(`filter wording mutation failed with ${response.status}`)
+export class FilterMutateError extends Error {
+  status: number
+
+  constructor(status: number) {
+    super(`filter mutation failed with ${status}`)
+    this.status = status
+  }
+}
+
+export const mutateFilterSnapshot = async (id: number, batches: FilterMutations[]) => {
+  const response = await adminFetch('POST', `${FILTER_SNAPSHOTS_PATH}/${id}/mutate`, { batches })
+  if (!response.ok) throw new FilterMutateError(response.status)
   return await response.json()
 }
+
+export const touchFilterEditSession = async (id: number): Promise<{ otherEditors: number }> =>
+  (await adminFetch('PUT', `${FILTER_SNAPSHOTS_PATH}/${id}/editors`)).json()
+
+export const releaseFilterEditSession = (id: number) => adminFetch('DELETE', `${FILTER_SNAPSHOTS_PATH}/${id}/editors`)
+
+export const fetchOtherFilterEditors = async (id: number): Promise<{ otherEditors: number }> =>
+  (await adminFetch('GET', `${FILTER_SNAPSHOTS_PATH}/${id}/editors`)).json()
 
 export const FILTER_VERSION_QUERY_KEYS = ['filter-snapshots', 'filter-config']
 

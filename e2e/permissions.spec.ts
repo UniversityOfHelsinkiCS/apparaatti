@@ -147,7 +147,7 @@ test.describe('restricted filter mutations', () => {
   })
 
   const mutate = async (request: APIRequestContext, id: number, settings: unknown[]) =>
-    await request.post(`${SNAPSHOTS_PATH}/${id}/mutate`, { data: { mutations: { wordings: [], settings } } })
+    await request.post(`${SNAPSHOTS_PATH}/${id}/mutate`, { data: { batches: [{ wordings: [], settings }] } })
 
   test('deleteVariant is restricted', async ({ adminRequest }) => {
     const response = await mutate(adminRequest, snapshotId, [{ op: 'deleteVariant', filterId: 'lang', variantName }])

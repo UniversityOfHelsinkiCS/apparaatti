@@ -1,47 +1,21 @@
 import { Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
-import type {
-  FilterConfig,
-  FilterOption,
-  FilterOptionSettings,
-  FilterSettingsPatch,
-  FilterVariant,
-  LocalizedText,
-} from '../../../common/types'
+import type { FilterConfig, FilterOption, FilterVariant } from '../../../common/types'
 import FilterOptionAddRow from './FilterOptionAddRow'
 import FilterOptionSettingsRow from './FilterOptionSettingsRow'
 import FilterSettingsFlags from './FilterSettingsFlags'
-import type { VariantDraft } from './FilterVariantSettingsRow'
 import FilterVariantsSection from './FilterVariantsSection'
+import type { FilterSettingsDraft } from './useFilterSettingsDraft'
 
 type FilterBasicSettingsTabProps = {
   filter: FilterConfig
-  patch: FilterSettingsPatch
-  onPatch: (next: (current: FilterSettingsPatch) => FilterSettingsPatch) => void
   variant: FilterVariant
   options: FilterOption[]
-  optionDrafts: Record<string, FilterOptionSettings>
-  addedOptions: { optionId: string; name: LocalizedText }[]
-  variantDrafts: Record<string, VariantDraft>
-  onVariantChange: (variant: FilterVariant, change: Partial<VariantDraft>) => void
-  onOptionChange: (option: FilterOption, change: Partial<FilterOptionSettings>) => void
-  onAddOption: (optionId: string, name: LocalizedText) => void
+  draft: FilterSettingsDraft
 }
 
-const FilterBasicSettingsTab = ({
-  filter,
-  patch,
-  onPatch,
-  variant,
-  options,
-  optionDrafts,
-  addedOptions,
-  variantDrafts,
-  onVariantChange,
-  onOptionChange,
-  onAddOption,
-}: FilterBasicSettingsTabProps) => {
+const FilterBasicSettingsTab = ({ filter, variant, options, draft }: FilterBasicSettingsTabProps) => {
   const { t } = useTranslation()
 
   const tab = (
@@ -49,14 +23,14 @@ const FilterBasicSettingsTab = ({
       <Stack spacing={1}>
         <Typography variant="subtitle2">{t('v2:filterSettings.filterSection')}</Typography>
         <Typography variant="caption">{t('v2:filterSettings.allVariantsNote')}</Typography>
-        <FilterSettingsFlags filter={filter} patch={patch} onPatch={onPatch} />
+        <FilterSettingsFlags filter={filter} patch={draft.patch} onPatch={draft.setPatch} />
       </Stack>
 
       <FilterVariantsSection
         variants={filter.variants}
-        drafts={variantDrafts}
+        drafts={draft.variantDrafts}
         scope="basic"
-        onChange={onVariantChange}
+        onChange={draft.patchVariant}
       />
 
       <Stack spacing={1}>
@@ -69,16 +43,16 @@ const FilterBasicSettingsTab = ({
           <FilterOptionSettingsRow
             key={option.id}
             option={option}
-            draft={optionDrafts[option.id]}
-            onChange={change => onOptionChange(option, change)}
+            draft={draft.optionDrafts[option.id]}
+            onChange={change => draft.patchOption(option, change)}
           />
         ))}
-        {addedOptions.map(added => (
+        {draft.addedOptions.map(added => (
           <Typography variant="body2" key={added.optionId}>
             {t('v2:filterSettings.pendingOption', { option: added.optionId })}
           </Typography>
         ))}
-        <FilterOptionAddRow onAdd={onAddOption} />
+        <FilterOptionAddRow onAdd={draft.addOption} />
       </Stack>
     </Stack>
   )
