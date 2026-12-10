@@ -1,6 +1,7 @@
 import { defaultVariant, describeConditions, type MatchConditions } from '../../../common/conditionMatching'
 import type {
   FilterMutations,
+  FilterTextChange,
   FilterVariant,
   FilterWordingField,
   FilterWordingMutation,
@@ -153,4 +154,11 @@ export const wordingMutations = (
   wordings.push(variantOp(target.field, target.filterId, variantName, target.optionId ?? '', text))
 
   return { wordings, settings: [] }
+}
+
+export const undoTextMutation = (change: FilterTextChange): FilterWordingMutation => {
+  if (change.variantName === null) {
+    return filterWideOp(change.field, change.filterId, change.from)
+  }
+  return variantOp(change.field, change.filterId, change.variantName, change.optionId ?? '', change.from)
 }

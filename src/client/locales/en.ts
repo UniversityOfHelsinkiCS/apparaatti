@@ -286,9 +286,26 @@ export default {
       saved: '{{field}} saved to the version',
       exit: {
         title: 'Leaving edit mode',
-        description: 'Version {{name}} has the following changes compared to the published config:',
+        description: 'Changes made to version {{name}} in this edit session:',
         stay: 'Keep editing',
         confirm: 'Exit edit mode',
+        empty: 'No changes in this edit session.',
+        undoFailed: 'Undo failed',
+        undoAll: 'Undo all changes',
+        undoBack: 'Back',
+        undoConfirm: {
+          title: 'Undo this change?',
+          description: 'The text or setting goes back to what it was when you entered edit mode.',
+        },
+        undoAllConfirm: {
+          title: 'Undo all changes?',
+          description:
+            'Every text and setting change made in this edit session is undone. Changes to the filter order, and added or removed variants and options, stay.',
+        },
+      },
+      useSharedConfirm: {
+        title: 'Use the shared text?',
+        description: "This variant's own text is removed and the shared default text is shown instead.",
       },
       field: {
         question: 'Question text',
@@ -389,6 +406,7 @@ export default {
         removedVariant: 'Variant {{variant}} removed from filter {{filter}}',
         addedOption: 'New option {{option}} in variant {{variant}} on filter {{filter}}',
         removedOption: 'Option {{option}} removed from variant {{variant}} on filter {{filter}}',
+        undo: 'Undo change',
       },
       publish: {
         publishVersion: 'Publish version',

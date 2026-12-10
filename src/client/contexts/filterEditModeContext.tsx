@@ -5,6 +5,7 @@ import type { VariantQuery } from '../../common/conditionMatching'
 import type { FilterVariant, FilterWordingField, LocalizedText } from '../../common/types'
 import {
   readEditingFilterVersionId,
+  storeEditingBaseline,
   storeEditingFilterVersionId,
   storeVariantPickPending,
 } from '../components/admin/filterVersions/filterVersionState'
@@ -85,6 +86,7 @@ export const FilterEditModeProvider = ({
       },
       exitEditMode: () => {
         storeEditingFilterVersionId(null)
+        storeEditingBaseline(null)
         storeVariantPickPending(false)
         setEditingVersionId(null)
         setTarget(null)

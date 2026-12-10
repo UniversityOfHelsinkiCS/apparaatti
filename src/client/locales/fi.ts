@@ -286,9 +286,26 @@ export default {
       saved: '{{field}} tallennettu versioon',
       exit: {
         title: 'Muokkaustilasta poistuminen',
-        description: 'Versioon {{name}} on tehty seuraavat muutokset verrattuna julkaistuun:',
+        description: 'Versioon {{name}} tässä muokkausistunnossa tehdyt muutokset:',
         stay: 'Jatka muokkaamista',
         confirm: 'Poistu muokkaustilasta',
+        empty: 'Ei muutoksia tässä muokkausistunnossa.',
+        undoFailed: 'Kumoaminen epäonnistui',
+        undoAll: 'Peruuta kaikki muutokset',
+        undoBack: 'Takaisin',
+        undoConfirm: {
+          title: 'Perutaanko muutos?',
+          description: 'Teksti tai asetus palautetaan siihen, mitä se oli muokkaustilaan siirryttäessä.',
+        },
+        undoAllConfirm: {
+          title: 'Perutaanko kaikki muutokset?',
+          description:
+            'Kaikki tässä muokkausistunnossa tehdyt teksti- ja asetusmuutokset perutaan. Suodattimien järjestyksen muutokset sekä lisätyt tai poistetut variantit ja vaihtoehdot jäävät voimaan.',
+        },
+      },
+      useSharedConfirm: {
+        title: 'Käytetäänkö yhteistä tekstiä?',
+        description: 'Tämän variantin oma teksti poistetaan, ja tilalla näytetään yhteinen oletusteksti.',
       },
       field: {
         question: 'Kysymyksen teksti',
@@ -389,6 +406,7 @@ export default {
         removedVariant: 'Variantti {{variant}} poistettu suodattimesta {{filter}}',
         addedOption: 'Uusi vaihtoehto {{option}} variantissa {{variant}} suodattimessa {{filter}}',
         removedOption: 'Vaihtoehto {{option}} poistettu variantista {{variant}} suodattimessa {{filter}}',
+        undo: 'Peruuta muutos',
       },
       publish: {
         publishVersion: 'Julkaise versio',

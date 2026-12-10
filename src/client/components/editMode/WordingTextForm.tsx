@@ -1,19 +1,10 @@
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  DialogActions,
-  DialogContent,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
+import { Alert, Box, DialogContent, Stack, TextField, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
 import type { Language, LocalizedText } from '../../../common/types'
 import BlackOutlinedButton from '../common/BlackOutlinedButton'
 import { hy } from '../common/hy/hyTokens'
+import WordingTextActions from './WordingTextActions'
 
 const LANGUAGES: Language[] = ['fi', 'sv', 'en']
 
@@ -116,25 +107,13 @@ const WordingTextForm = ({
           {saveFailed && <Alert severity="error">{t('v2:filterWordings.popover.saveFailed')}</Alert>}
         </Stack>
       </DialogContent>
-      <DialogActions>
-        <BlackOutlinedButton type="button" onClick={onCancel} disabled={isSaving}>
-          {t('v2:filterWordings.popover.cancel')}
-        </BlackOutlinedButton>
-        {onUseShared && (
-          <BlackOutlinedButton type="button" onClick={onUseShared} disabled={isSaving}>
-            {t('v2:filterWordings.popover.useShared')}
-          </BlackOutlinedButton>
-        )}
-        <Button
-          variant="contained"
-          color="secondary"
-          onClick={onSave}
-          disabled={isSaving || saveDisabled}
-          startIcon={isSaving ? <CircularProgress size={16} /> : null}
-        >
-          {t('v2:filterWordings.popover.save')}
-        </Button>
-      </DialogActions>
+      <WordingTextActions
+        isSaving={isSaving}
+        saveDisabled={saveDisabled}
+        onUseShared={onUseShared}
+        onCancel={onCancel}
+        onSave={onSave}
+      />
     </>
   )
 }

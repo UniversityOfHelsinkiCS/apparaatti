@@ -1,9 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { FilterSnapshotMeta } from '../../../common/types'
 import { useFilterEditMode } from '../../contexts/filterEditModeContext'
 import useApi from '../../util/useApi'
-import { readVariantPickPending, storeVariantPickPending } from '../admin/filterVersions/filterVersionState'
+import { fetchFilterSnapshotPayload } from '../admin/filterVersions/filterSnapshotApi'
+import {
+  readEditingBaseline,
+  readVariantPickPending,
+  storeEditingBaseline,
+  storeVariantPickPending,
+} from '../admin/filterVersions/filterVersionState'
 import ChangeVariantDialog from './ChangeVariantDialog'
 import EditModePanel from './EditModePanel'
 import EditModeSavedSnackbar from './EditModeSavedSnackbar'
@@ -21,6 +27,15 @@ const FilterEditModeOverlay = () => {
     '/api/admin/filter-config/snapshots',
     'GET'
   )
+
+  useEffect(() => {
+    if (editingVersionId === null || readEditingBaseline(editingVersionId)) {
+      return
+    }
+    void fetchFilterSnapshotPayload(editingVersionId).then(payload =>
+      storeEditingBaseline({ versionId: editingVersionId, payload })
+    )
+  }, [editingVersionId])
 
   if (!isEditMode) {
     return null

@@ -72,6 +72,8 @@ const clearWordingCompletely = async (page: Page, handle: Locator) => {
 const useSharedWording = async (page: Page, handle: Locator) => {
   const editor = await openWordingEditor(page, handle)
   await editor.getByRole('button', { name: 'Käytä yhteistä tekstiä' }).click()
+  const confirm = page.getByTestId('edit-mode-confirm-dialog')
+  await confirm.getByRole('button', { name: 'Käytä yhteistä tekstiä' }).click()
   await expect(editor).toBeHidden()
 }
 

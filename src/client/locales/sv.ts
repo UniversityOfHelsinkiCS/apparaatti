@@ -287,9 +287,26 @@ export default {
       saved: '{{field}} sparad i versionen',
       exit: {
         title: 'Lämna redigeringsläget',
-        description: 'Versionen {{name}} har följande ändringar jämfört med den publicerade konfigurationen:',
+        description: 'Ändringar i versionen {{name}} under denna redigeringssession:',
         stay: 'Fortsätt redigera',
         confirm: 'Lämna redigeringsläget',
+        empty: 'Inga ändringar under denna redigeringssession.',
+        undoFailed: 'Det gick inte att ångra',
+        undoAll: 'Ångra alla ändringar',
+        undoBack: 'Tillbaka',
+        undoConfirm: {
+          title: 'Ångra ändringen?',
+          description: 'Texten eller inställningen återställs till hur den var när du gick in i redigeringsläget.',
+        },
+        undoAllConfirm: {
+          title: 'Ångra alla ändringar?',
+          description:
+            'Alla text- och inställningsändringar från denna redigeringssession ångras. Ändringar i filterordningen och tillagda eller borttagna varianter och alternativ finns kvar.',
+        },
+      },
+      useSharedConfirm: {
+        title: 'Använda den gemensamma texten?',
+        description: 'Variantens egen text tas bort och den gemensamma standardtexten visas i stället.',
       },
       field: {
         question: 'Frågetext',
@@ -390,6 +407,7 @@ export default {
         removedVariant: 'Varianten {{variant}} togs bort från filtret {{filter}}',
         addedOption: 'Nytt alternativ {{option}} i varianten {{variant}} för filtret {{filter}}',
         removedOption: 'Alternativet {{option}} togs bort från varianten {{variant}} för filtret {{filter}}',
+        undo: 'Ångra ändringen',
       },
       publish: {
         publishVersion: 'Publicera versionen',
